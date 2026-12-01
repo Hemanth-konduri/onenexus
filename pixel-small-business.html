@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Nexus – Small business (pixel animation)</title>
+<style>
+html,body{margin:0;height:100%;background:#EFECE6}
+body{display:grid;place-items:center}
+canvas{width:min(100vw,calc(100vh*16/9));aspect-ratio:16/9;image-rendering:pixelated}
+</style>
+</head>
+<body>
+<canvas id="c" width="160" height="90" role="img" aria-label="Pixel animation: a small shop opens, customers walk in and sales bars grow"></canvas>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+const P={k:'#151412',n:'#282D3B',b:'#2554E8',l:'#9DB4F5',c:'#EFECE6',g:'#DDD7CA',y:'#F2B134',r:'#E5604D',s:'#C98B5E',w:'#FFFFFF'};
+const R=(a,b,w,h,c)=>{x.fillStyle=P[c]||c;x.fillRect(Math.round(a),Math.round(b),Math.max(1,Math.round(w)),Math.max(1,Math.round(h)))};
+const spr=(r,a,b,m)=>r.forEach((s,j)=>[...s].forEach((ch,i)=>ch!=='.'&&R(a+i,b+j,1,1,m[ch]||ch)));
+const ease=t=>t<0?0:t>1?1:t*t*(3-2*t);
+const F={O:'111101101101111',P:'111101111100100',E:'111100111100111',N:'101111111101101'};
+const txt=(s,a,b,c)=>[...s].forEach((ch,i)=>[...F[ch]].forEach((v,j)=>v==='1'&&R(a+i*4+j%3,b+(j/3|0),1,1,c)));
+const fig=(a,b,o)=>{const m={h:o.h||'#151412',d:o.d,s:'#C98B5E',k:'#151412'},oy=b;let r=["..hhh..",".hhhhh.",".hsssh.","..sss..",".ddddd.",".ddddd.",".ddddd.",".ddddd.","ddddddd","ddddddd","..s.s..","..k.k.."];
+if(o.long)r[4]="hdddddh";if(o.bun){r.unshift("...h...");b--}
+spr(r,a,b,m);const s=m.s;
+if(o.up){R(a,oy+4,1,1,s);R(a-1,oy+1,1,4,s);R(a+6,oy+4,1,1,s);R(a+7,oy+1,1,4,s)}else{R(a,oy+5,1,3,s);R(a+6,oy+5,1,3,s)}};
+
+const G=80,PER=14,RT=11;
+const dress=['#E5604D','#2554E8','#F2B134','#282D3B','#9DB4F5'];
+const CU=[0,1,2,3,4].map(i=>{const l=i%2===0,sx=l?-8:162;return{l,sx,st:2+i*1.7,d:Math.abs(sx-76)/20}});
+
+function draw(T){
+  x.clearRect(0,0,160,90);
+  // drifting clouds
+  [[20,12],[95,8],[140,22]].forEach(([cx,cy],i)=>{const o=((cx+T*3*(1+i*.3))%190)-20;R(o,cy,14,3,'g');R(o+3,cy-2,8,2,'g')});
+
+  // shop
+  const sp=T<13?ease((T-.5)/1.5):1-ease(T-13);
+  R(52,40,56,40,'g');R(52,40,56,1,'k');R(52,40,1,40,'k');R(107,40,1,40,'k');R(50,38,60,3,'k');
+  R(66,37,2,2,'k');R(92,37,2,2,'k');R(60,28,40,9,'b');R(60,28,40,1,'k');
+  sp>.9?txt('OPEN',72,30,'w'):[0,1,2,3].forEach(i=>R(72+i*5,32,3,1,'l'));
+  for(let i=0;i<14;i++)R(52+i*4,54,4,4,i%2?'c':'b');R(52,58,56,1,'k');
+  R(57,61,14,12,'k');R(58,62,12,10,'l');R(89,61,14,12,'k');R(90,62,12,10,'l');
+  R(75,60,10,19,'n');if(sp>0)R(76,61,8,18,'y');
+  const h=20*(1-sp);if(h>0){R(55,59,50,h,'n');for(let yy=59;yy<59+h;yy+=3)R(55,yy,50,1,'k')}
+
+  // ground
+  R(0,G,160,2,'k');for(let i=0;i<9;i++)R(i*20-((T*10)%20),86,8,1,'g');
+
+  // customers walk in, coins pop, bars grow
+  CU.forEach((c,i)=>{
+    const t=T-c.st;
+    if(t>0&&t<c.d)fig(c.sx+(76-c.sx)*t/c.d,G-12-(Math.floor(T*6)%2),{d:dress[i],bun:i%3===0,long:i%3===1});
+    if(t>=c.d&&t<c.d+1.3){const q=(t-c.d)/1.3;R(79,60-q*16,3,3,'y');R(80,61-q*16,1,1,'w')}
+  });
+
+  // sales chart
+  R(120,8,1,30,'k');R(120,37,34,1,'k');
+  CU.forEach((c,j)=>{const bh=ease((T-c.st-c.d)/.8)*(5+j*5);if(bh>0){R(123+j*6,37-bh,4,bh,'b');R(123+j*6,37-bh,4,1,'y')}});
+  if(T>CU[4].st+CU[4].d+.8&&Math.floor(T*2)%2===0){R(147,9,1,1,'y');R(146,10,3,1,'y');R(145,11,5,1,'y')}
+}
+
+const frame=T=>{x.globalAlpha=Math.min(1,T/.4,(PER-T)/.6);draw(T);x.globalAlpha=1};
+if(matchMedia('(prefers-reduced-motion: reduce)').matches)frame(RT);
+else{const t0=performance.now();(function L(n){frame(((n-t0)/1000)%PER);requestAnimationFrame(L)})(t0)}
+</script>
+</body>
+</html>

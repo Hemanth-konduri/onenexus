@@ -1,29 +1,23 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
 import Link from "next/link";
 import {
-  ThumbsUp,
-  ThumbsDown,
-  MoreVertical,
   X,
-  Play,
-  Pause,
-  Maximize2,
   ChevronLeft,
   ChevronRight,
   CheckCircle2,
   ArrowUpRight,
-  Sparkles,
-  TrendingUp,
-  ShieldCheck,
-  Zap,
-  BarChart3,
-  Calendar,
-  MessageSquare,
   Clock,
-  Award,
-  SlidersHorizontal,
 } from "lucide-react";
+import { startPixelAnimationLoop } from "@/lib/pixelAnimationLoop";
+import { getLenisInstance } from "@/lib/smoothScroll";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
 interface DeliverableItem {
   title: string;
@@ -38,8 +32,8 @@ interface PartnershipModule {
   tagline: string;
   fullTitle: string;
   fullDesc: string;
-  metric: string;
-  metricLabel: string;
+  cadence: string;
+  cadenceLabel: string;
   turnaround: string;
   deliverables: DeliverableItem[];
 }
@@ -49,38 +43,39 @@ const modules: PartnershipModule[] = [
     id: "video-overviews",
     num: "01",
     category: "CREATIVE & VIDEO PRODUCTION",
-    title: "Video Overviews",
-    tagline: "See your sources come to life with visual explainers in a variety of style options.",
-    fullTitle: "Video Overviews & High-Retention Reels Engine",
+    title: "Video Overviews & Reels",
+    tagline:
+      "Vertical reels, explainers, and motion cuts crafted weekly to keep your feed engaging and memorable.",
+    fullTitle: "Video Overviews & Reels Engine",
     fullDesc:
-      "Engineered specifically to capture feed attention and drive compound organic reach across Instagram, YouTube Shorts, and LinkedIn. We produce high-retention video explainers, formatted vertical reels, dynamic typography, and scroll-stopping visual hooks tailored to your brand voice.",
-    metric: "3.4x Multiplier",
-    metricLabel: "Average Reach Lift",
+      "Consistent short-form video tailored to your brand voice across Instagram, YouTube Shorts, and LinkedIn. We handle hook scripting, pacing, captions, thumbnails, and branded visual storyboards.",
+    cadence: "Weekly",
+    cadenceLabel: "Reels & Story Drops",
     turnaround: "Weekly Releases",
     deliverables: [
       {
-        title: "Custom 4K Vertical Reels & Shorts",
-        desc: "8-12 bespoke short-form videos monthly with professional motion cuts, sound design, and color grading.",
+        title: "Custom Vertical Reels & Shorts",
+        desc: "Bespoke short-form videos monthly with clean motion cuts, captions, and pacing.",
       },
       {
         title: "Carousel Graphics & Storyboards",
-        desc: "Multi-slide educational and product carousels designed for high bookmark, save, and share rates.",
+        desc: "Multi-slide educational and product carousels designed for saves and shares.",
       },
       {
         title: "Persuasive Hook Scripting",
-        desc: "Data-backed copywriting for video intros, viral hooks, and high-conversion calls to action.",
+        desc: "Clear opening hooks and calls-to-action written around real customer questions.",
       },
       {
-        title: "Dynamic Subtitles & Motion Overlays",
-        desc: "Kinetic typography, animated pointers, sound effects, and brand asset integration.",
+        title: "Dynamic Captions & Overlays",
+        desc: "On-brand kinetic subtitles and visual pointers for sound-off scrolling.",
       },
       {
-        title: "High-CTR Thumbnail Variations",
-        desc: "A/B tested cover frames and visual thumbnails optimized for profile grid and explore feeds.",
+        title: "Custom Cover Frames",
+        desc: "Matched cover thumbnails keeping your profile grid cohesive.",
       },
       {
-        title: "Branded Asset Kit & Story Packs",
-        desc: "Daily story templates, announcement badges, and promotional sticker packs for rapid posting.",
+        title: "Branded Story Asset Kit",
+        desc: "Reusable announcement templates and story badges for rapid updates.",
       },
     ],
   },
@@ -89,37 +84,38 @@ const modules: PartnershipModule[] = [
     num: "02",
     category: "ACCOUNT STRATEGY & CURATION",
     title: "Full-Service Profile Management",
-    tagline: "Consistent posting timetables, strategic hashtag distribution, visual aesthetic curation, and active audience engagement.",
-    fullTitle: "Complete Account Architecture & Active Growth Operations",
+    tagline:
+      "Consistent publishing timetables, social SEO, visual grid harmony, and active DM & comment routing.",
+    fullTitle: "Complete Account Architecture & Daily Operations",
     fullDesc:
-      "We take the daily burden of social media operations off your shoulders. From timetable optimization and visual aesthetic curation to profile bio architecture and proactive DM engagement, your brand presence stays flawless and active 365 days a year.",
-    metric: "100% Consistency",
-    metricLabel: "Uptime & Daily Coverage",
+      "We take daily social media operations off your plate—from content calendars and grid aesthetics to keyword captions and prompt inquiry routing—so your brand stays reliably active.",
+    cadence: "Daily",
+    cadenceLabel: "Active Account Ops",
     turnaround: "Daily Operations",
     deliverables: [
       {
-        title: "Optimal Posting Timetable",
-        desc: "Scheduled releases matched precisely to your target audience's peak engagement windows.",
+        title: "Scheduled Publishing Timetable",
+        desc: "Posts scheduled consistently during your audience's active browsing hours.",
       },
       {
-        title: "Social SEO & Hashtag Clusters",
-        desc: "Strategic semantic search optimization to capture organic platform search traffic.",
+        title: "Social SEO & Topic Clusters",
+        desc: "Keyword-structured captions and tags built for in-platform search.",
       },
       {
-        title: "Grid Aesthetic & Palette Harmony",
-        desc: "Harmonized visual layout ensuring your profile grid instantly converts profile visitors into followers.",
+        title: "Visual Grid Cohesion",
+        desc: "Balanced colors and typography across every post on your profile.",
       },
       {
-        title: "Community DMs & Lead Routing",
-        desc: "Active comment moderation, lead inquiry handoffs, and conversational nurturing.",
+        title: "Comment & DM Lead Routing",
+        desc: "Organized moderation and handoff of genuine customer inquiries.",
       },
       {
-        title: "Monthly Content Planning Calendar",
-        desc: "Interactive editorial calendar for one-click previews, edits, and team approvals.",
+        title: "Monthly Approval Calendar",
+        desc: "Clean calendar view for reviewing and signing off on posts ahead of time.",
       },
       {
-        title: "Competitor Trend Surveillance",
-        desc: "Weekly intelligence on breakout niche trends, audio spikes, and competitor moves.",
+        title: "Niche Trend Monitoring",
+        desc: "Practical tracking of relevant formats worth adapting for your brand.",
       },
     ],
   },
@@ -127,38 +123,39 @@ const modules: PartnershipModule[] = [
     id: "cro-telemetry",
     num: "03",
     category: "DATA TELEMETRY & CONVERSION",
-    title: "Real-Time Telemetry & CRO Audits",
-    tagline: "Continuous traffic telemetry, conversion rate optimization, user behavior heatmaps, and monthly performance reviews.",
-    fullTitle: "Real-Time Funnel Analytics & Conversion Sprints",
+    title: "Real-Time Telemetry & CRO",
+    tagline:
+      "Heatmap insights, form tuning, speed checks, and iterative conversion refinements across your site.",
+    fullTitle: "Funnel Analytics & Conversion Sprints",
     fullDesc:
-      "Stop guessing what works. We deploy telemetry across your entire digital surface, pinpointing friction points, analyzing user heatmaps, and conducting iterative CRO sprints to turn casual clicks into measurable pipeline revenue.",
-    metric: "+38.4% Lift",
-    metricLabel: "Average Funnel Conversion Lift",
+      "Instead of guessing what works after launch, we review real user behavior, identify where visitors hesitate or drop off, and ship practical UI and copy refinements every sprint.",
+    cadence: "Bi-Weekly",
+    cadenceLabel: "Conversion Audits",
     turnaround: "Bi-Weekly Sprints",
     deliverables: [
       {
-        title: "Live User Journey & Heatmap Telemetry",
-        desc: "Full session recording analysis, tap maps, and scroll depth tracking across key landing pages.",
+        title: "User Journey & Heatmap Review",
+        desc: "Track scroll depth, clicks, and drop-offs across primary landing pages.",
       },
       {
-        title: "Checkout & Lead Funnel Tuning",
-        desc: "Frictionless form optimization, CTA contrast enhancement, and checkout drop-off elimination.",
+        title: "Inquiry & Checkout Tuning",
+        desc: "Remove friction from forms, mobile tap targets, and CTA hierarchy.",
       },
       {
-        title: "A/B Split-Testing Sprints",
-        desc: "Empirical headline, copy, and layout tests with strict statistical confidence validation.",
+        title: "Headline & Layout Experiments",
+        desc: "Test practical messaging and section improvements against real traffic.",
       },
       {
         title: "Speed & Core Web Vitals Audits",
-        desc: "Continuous monitoring of page speed, caching, and mobile responsiveness.",
+        desc: "Keep page loads fast and responsive as new content rolls out.",
       },
       {
-        title: "Executive ROI Attribution Dashboards",
-        desc: "Transparent, executive-ready monthly reporting on leads, revenue, and customer acquisition costs.",
+        title: "Plain-English Monthly Summaries",
+        desc: "Clear reports covering traffic sources, inquiries, and upcoming priorities.",
       },
       {
-        title: "Search Engine Health Monitoring",
-        desc: "Indexation tracking, backlink hygiene, and broken link resolution.",
+        title: "Technical SEO Hygiene",
+        desc: "Ongoing indexing checks, metadata updates, and broken link cleanup.",
       },
     ],
   },
@@ -166,38 +163,39 @@ const modules: PartnershipModule[] = [
     id: "campaign-scaling",
     num: "04",
     category: "STRATEGIC EXPANSION & LAUNCHES",
-    title: "Campaign Scaling & Offer Architecture",
-    tagline: "Campaign ideation, irresistible offer structuring, promotional push execution, and direct senior advisory support.",
-    fullTitle: "High-Ticket Campaign Execution & System Scaling",
+    title: "Campaign Scaling & Offers",
+    tagline:
+      "Dedicated promo landing pages, offer structuring, and coordinated multi-channel launch pushes.",
+    fullTitle: "Campaign Execution & Offer Rollouts",
     fullDesc:
-      "Whether launching a seasonal promotion, high-ticket product, or entering new customer segments, we structure irresistible offers, craft rapid-deployment landing pages, and guide your promotional push from kickoff to close.",
-    metric: "4.2x ROAS",
-    metricLabel: "Target Return on Campaign Spend",
+      "Whether rolling out a seasonal offer, new product line, or fresh service tier, we align landing pages, promotional creative, and messaging timelines under senior strategic guidance.",
+    cadence: "Sprint-Based",
+    cadenceLabel: "Launch & Offer Pushes",
     turnaround: "Bi-Weekly Reviews",
     deliverables: [
       {
-        title: "High-Ticket Launch Blueprints",
-        desc: "Strategic positioning, promotional timeline, and phase-by-phase launch architecture.",
+        title: "Launch Blueprint & Timeline",
+        desc: "Coordinated rollout plan linking website updates, social teasers, and outreach.",
       },
       {
-        title: "Rapid Landing Page Scaling",
-        desc: "Custom high-converting promotional pages built, tested, and published in days.",
+        title: "Dedicated Campaign Landing Pages",
+        desc: "Focused offer pages built and published quickly around key campaigns.",
       },
       {
-        title: "Irresistible Offer Structuring",
-        desc: "Pricing tiers, bundle bonuses, and urgency mechanisms tailored to your market.",
+        title: "Offer & Tier Structuring",
+        desc: "Clear presentation of deliverables, pricing tiers, and booking steps.",
       },
       {
-        title: "Bi-Weekly Senior Advisory Calls",
-        desc: "Direct strategy sessions with agency leadership to review roadmap and solve bottlenecks.",
+        title: "Bi-Weekly Senior Strategy Calls",
+        desc: "Direct sessions with OneNexus partners to review progress and adjust fast.",
       },
       {
-        title: "Multi-Channel Promo Coordination",
-        desc: "Synchronized email blasts, social teasers, and partner collaborations.",
+        title: "Cross-Channel Rollout",
+        desc: "Aligned updates across WhatsApp, email lists, and social feeds.",
       },
       {
-        title: "Ad Creative & Copy Alignment",
-        desc: "High-performing ad creatives and copy variations aligned with organic messaging.",
+        title: "Creative & Copy Alignment",
+        desc: "Consistent visual messaging across ads and organic posts.",
       },
     ],
   },
@@ -205,735 +203,705 @@ const modules: PartnershipModule[] = [
     id: "omnichannel-retention",
     num: "05",
     category: "CUSTOMER RETENTION & COMMUNITY",
-    title: "Omnichannel Retention & Automated Nurture",
-    tagline: "Automated email sequences, VIP customer nurture loops, review collection engines, and community growth.",
-    fullTitle: "Lifecycle Retention & Automated Customer Engines",
+    title: "Omnichannel Retention Engine",
+    tagline:
+      "Onboarding email flows, review collection, WhatsApp notifications, and timely lead follow-ups.",
+    fullTitle: "Lifecycle Follow-Ups & Customer Retention",
     fullDesc:
-      "Acquisition is only half the battle. We build automated retention engines that nurture leads, collect verified 5-star reviews on autopilot, re-engage lapsed customers, and maximize lifetime customer value (LTV) without extra manual effort.",
-    metric: "2.6x Retention",
-    metricLabel: "Customer LTV Multiplier",
-    turnaround: "Continuous Automation",
+      "Keep past buyers and warm inquiries engaged after first contact with structured welcome sequences, gentle follow-up reminders, and easy Google review prompts.",
+    cadence: "Always-On",
+    cadenceLabel: "Automated Follow-Ups",
+    turnaround: "Continuous Flows",
     deliverables: [
       {
-        title: "Automated Onboarding Sequences",
-        desc: "Multi-part educational email sequences that turn new signups into repeat buyers.",
+        title: "Client Onboarding Sequences",
+        desc: "Helpful welcome emails that guide new signups and build confidence.",
       },
       {
-        title: "Automated 5-Star Review Harvester",
-        desc: "Smart satisfaction check that routes happy customers to Google/Trustpilot reviews.",
+        title: "Verified Review Prompts",
+        desc: "Simple post-delivery requests routing happy clients to leave reviews.",
       },
       {
-        title: "Abandoned Inquiry Recovery Loops",
-        desc: "Timely, helpful automated follow-ups that recover otherwise lost high-value leads.",
+        title: "Inquiry Follow-Up Loops",
+        desc: "Polite check-ins ensuring interested prospects don't fall through.",
       },
       {
-        title: "VIP Loyalty & Referral Workflows",
-        desc: "Automated incentives and recognition for your top 10% highest-value brand advocates.",
+        title: "Repeat & Referral Touchpoints",
+        desc: "Keep existing customers informed when complementary offers release.",
       },
       {
-        title: "WhatsApp & SMS Lead Integration",
-        desc: "Instant mobile confirmation and notification conduits for high-urgency inquiries.",
+        title: "WhatsApp & Form Routing",
+        desc: "Instant alerts sending new website leads straight to your team.",
       },
       {
-        title: "Customer Churn Telemetry",
-        desc: "Early warning indicators when customer activity drops, triggering retention campaigns.",
+        title: "Re-Engagement Check-Ins",
+        desc: "Periodic touchpoints bringing dormant inquiries back into conversation.",
       },
     ],
   },
 ];
 
-export default function MonthlyGrowthSupport() {
-  const N = modules.length;
-  // 3 copies to create a seamless infinite loop
-  const extendedModules = [...modules, ...modules, ...modules];
+const N = modules.length;
 
-  // Start in the middle set (index N = 5 for 5 modules)
-  const [trackIndex, setTrackIndex] = useState<number>(N);
-  const [withTransition, setWithTransition] = useState<boolean>(true);
-  const [isPaused, setIsPaused] = useState<boolean>(false);
-  const [isPlayingAuto, setIsPlayingAuto] = useState<boolean>(true);
-  const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
+function clamp(v: number, a: number, b: number) {
+  return Math.min(b, Math.max(a, v));
+}
 
-  // Interactive state for preview player
-  const [videoPlaying, setVideoPlaying] = useState<boolean>(true);
-  const [likedMap, setLikedMap] = useState<Record<number, boolean>>({});
+function subscribeReducedMotion(callback: () => void) {
+  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [containerWidth, setContainerWidth] = useState<number>(1200);
+function getReducedMotionSnapshot() {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
 
-  // Measure container for responsive card centering
-  useEffect(() => {
-    const updateWidth = () => {
-      if (containerRef.current) {
-        setContainerWidth(containerRef.current.offsetWidth);
+function getReducedMotionServerSnapshot() {
+  return false;
+}
+
+const PIXEL_PALETTE: Record<string, string> = {
+  k: "#151412",
+  d: "#1B1E28",
+  n: "#282D3B",
+  b: "#2554E8",
+  l: "#9DB4F5",
+  c: "#EFECE6",
+  g: "#C9C3B5",
+  y: "#F2B134",
+  r: "#E5604D",
+  w: "#FFFFFF",
+};
+
+function drawModulePoster(ctx: CanvasRenderingContext2D, t: number, idx: number) {
+  const W = 90;
+  const H = 120;
+  const R = (x: number, y: number, w: number, h: number, col: string) => {
+    ctx.fillStyle = PIXEL_PALETTE[col] || col;
+    ctx.fillRect(
+      Math.round(x),
+      Math.round(y),
+      Math.max(1, Math.round(w)),
+      Math.max(1, Math.round(h))
+    );
+  };
+  const ease = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v * v * (3 - 2 * v));
+
+  if (idx === 0) {
+    ctx.fillStyle = PIXEL_PALETTE.b;
+    ctx.fillRect(0, 0, W, H);
+    for (let y = 4; y < H; y += 8) {
+      R(3, y, 3, 4, "d");
+      R(W - 6, y, 3, 4, "d");
+    }
+    R(14, 14, 62, 82, "k");
+    R(16, 16, 58, 78, "d");
+    const slide = Math.abs(Math.floor(t * 1.4)) % 3;
+    if (slide === 0) {
+      R(20, 22, 50, 24, "y");
+      R(20, 50, 32, 6, "w");
+      R(20, 60, 44, 4, "l");
+    } else if (slide === 1) {
+      R(20, 22, 22, 36, "r");
+      R(46, 22, 24, 16, "l");
+      R(46, 42, 24, 16, "w");
+    } else {
+      R(20, 26, 50, 8, "w");
+      R(20, 38, 38, 8, "y");
+      R(20, 50, 46, 8, "l");
+    }
+    const pulse = Math.abs(Math.floor(t * 3)) % 2 === 0;
+    R(39, 44, 12, 12, pulse ? "b" : "w");
+    R(43, 46, 2, 8, pulse ? "w" : "b");
+    R(45, 47, 2, 6, pulse ? "w" : "b");
+    R(47, 49, 2, 2, pulse ? "w" : "b");
+    const prog = (t * 14) % 50;
+    R(20, 84, 50, 3, "n");
+    R(20, 84, prog, 3, "y");
+    return;
+  }
+
+  if (idx === 1) {
+    ctx.fillStyle = PIXEL_PALETTE.c;
+    ctx.fillRect(0, 0, W, H);
+    R(14, 14, 16, 16, "k");
+    R(15, 15, 14, 14, "b");
+    R(19, 19, 6, 6, "w");
+    R(35, 16, 38, 4, "k");
+    R(35, 23, 26, 3, "n");
+    const activeCell = Math.abs(Math.floor(t * 2)) % 9;
+    const cols = ["b", "n", "y", "l", "r", "b", "n", "y", "l"];
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) {
+        const ci = row * 3 + col;
+        const gx = 14 + col * 22;
+        const gy = 38 + row * 21;
+        const isLit = ci === activeCell;
+        R(gx, gy, 18, 17, isLit ? "k" : "g");
+        R(gx + 1, gy + 1, 16, 15, cols[ci] ?? "b");
+        if (isLit) {
+          R(gx + 5, gy + 5, 8, 7, "w");
+          R(gx + 7, gy + 7, 4, 3, "b");
+        }
       }
-    };
-    updateWidth();
-    let timeoutId: ReturnType<typeof setTimeout>;
-    const handleResize = () => {
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(updateWidth, 100);
-    };
-    window.addEventListener("resize", handleResize);
-    return () => {
-      clearTimeout(timeoutId);
-      window.removeEventListener("resize", handleResize);
-    };
-  }, []);
+    }
+    R(14, 104, 62, 2, "k");
+    R(14, 104, (t * 12) % 62, 2, "b");
+    return;
+  }
 
-  // Compute card sizing with sharp layout
-  const isMobile = containerWidth < 640;
-  const isTablet = containerWidth >= 640 && containerWidth < 1024;
-  const cardWidth = isMobile
-    ? Math.max(300, containerWidth - 40)
-    : isTablet
-    ? Math.min(620, containerWidth * 0.76)
-    : Math.min(820, containerWidth * 0.65);
+  if (idx === 2) {
+    ctx.fillStyle = PIXEL_PALETTE.k;
+    ctx.fillRect(0, 0, W, H);
+    for (let y = 14; y < 104; y += 14) {
+      R(10, y, 70, 1, "n");
+    }
+    const widths = [64, 52, 40, 28, 18];
+    widths.forEach((fw, i) => {
+      const fx = Math.floor((W - fw) / 2);
+      const fy = 16 + i * 12;
+      R(fx, fy, fw, 8, i === 4 ? "y" : i >= 2 ? "b" : "n");
+      R(fx, fy, fw, 1, "l");
+    });
+    for (let k = 0; k < 4; k++) {
+      const py = 16 + ((t * 24 + k * 14) % 58);
+      R(43 + Math.sin(t * 3 + k) * 3, py, 3, 3, py > 62 ? "y" : "w");
+    }
+    for (let b = 0; b < 7; b++) {
+      const bh = 8 + Math.sin(t * 2 + b * 0.8) * 3 + b * 2.5;
+      R(14 + b * 9, 104 - bh, 6, bh, b >= 5 ? "y" : "b");
+    }
+    return;
+  }
 
-  const gap = isMobile ? 16 : 28;
+  if (idx === 3) {
+    ctx.fillStyle = PIXEL_PALETTE.n;
+    ctx.fillRect(0, 0, W, H);
+    for (let y = 12; y < 74; y += 4) {
+      const spread = Math.floor((76 - y) * 0.52);
+      const activeBand = (Math.abs(Math.floor(t * 6)) + Math.floor(y / 8)) % 3 === 0;
+      R(45 - spread, y, spread * 2, 2, activeBand ? "b" : "d");
+    }
+    const ry = 58 - ((t * 16) % 46);
+    R(43, ry, 4, 12, "w");
+    R(44, ry - 3, 2, 3, "y");
+    R(41, ry + 8, 2, 4, "r");
+    R(47, ry + 8, 2, 4, "r");
+    R(44, ry + 12, 2, 3 + (Math.abs(Math.floor(t * 18)) % 4), "y");
+    const pulse = ease((t % 3) / 1.2);
+    R(14, 80, 28, 22, "k");
+    R(16, 83, 24 * pulse, 6, "b");
+    R(16, 92, 16, 4, "y");
+    R(48, 80, 28, 22, "k");
+    R(50, 83, 14, 6, "g");
+    R(50, 92, 10, 4, "l");
+    return;
+  }
 
-  // Exact translation to center the active card
-  const translateX = (containerWidth - cardWidth) / 2 - trackIndex * (cardWidth + gap);
+  ctx.fillStyle = PIXEL_PALETTE.c;
+  ctx.fillRect(0, 0, W, H);
+  const cx = 45;
+  const cy1 = 36;
+  const cy2 = 70;
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    R(cx + Math.cos(a) * 18, cy1 + Math.sin(a) * 15, 2, 2, "g");
+    R(cx + Math.cos(a) * 18, cy2 + Math.sin(a) * 15, 2, 2, "g");
+  }
+  for (let p = 0; p < 4; p++) {
+    const ang = t * 2.2 + (p * Math.PI) / 2;
+    R(cx + Math.cos(ang) * 18 - 1, cy1 + Math.sin(ang) * 15 - 1, 4, 4, p % 2 ? "b" : "y");
+    R(cx + Math.cos(-ang) * 18 - 1, cy2 + Math.sin(-ang) * 15 - 1, 4, 4, p % 2 ? "r" : "b");
+  }
+  R(39, 49, 12, 8, "k");
+  R(41, 51, 8, 4, Math.abs(Math.floor(t * 3)) % 2 ? "b" : "y");
+  for (let s = 0; s < 5; s++) {
+    R(16 + s * 12, 104 - s * 2, 8, 5 + s * 2, s >= 3 ? "b" : "n");
+  }
+}
 
-  // Seamless infinite wrap-around on transition end
-  const handleTransitionEnd = () => {
-    if (trackIndex >= 2 * N) {
-      setWithTransition(false);
-      setTrackIndex(trackIndex - N);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setWithTransition(true);
-        });
-      });
-    } else if (trackIndex < N) {
-      setWithTransition(false);
-      setTrackIndex(trackIndex + N);
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setWithTransition(true);
-        });
-      });
+function ModulePixelCanvas({
+  moduleIndex,
+  isPlaying,
+  ariaLabel,
+}: {
+  moduleIndex: number;
+  isPlaying: boolean;
+  ariaLabel: string;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    drawModulePoster(ctx, 4.2, moduleIndex);
+    if (!isPlaying) return;
+
+    return startPixelAnimationLoop(canvas, {
+      period: 12,
+      reducedTime: 4.2,
+      draw: (c, t) => drawModulePoster(c, t, moduleIndex),
+    });
+  }, [moduleIndex, isPlaying]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      width={90}
+      height={120}
+      role="img"
+      aria-label={ariaLabel}
+      style={{ imageRendering: "pixelated" }}
+      className="w-full h-full block object-cover"
+    />
+  );
+}
+
+export default function MonthlyGrowthSupport() {
+  const pinSectionRef = useRef<HTMLDivElement>(null);
+  const viewportRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const counterRef = useRef<HTMLSpanElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
+
+  const stRef = useRef<ScrollTrigger | null>(null);
+  const activeIndexRef = useRef<number>(0);
+
+  const [activeIndex, setActiveIndex] = useState<number>(0);
+  const [expandedIndex, setExpandedIndex] = useState<number | null>(null);
+  const [isInView, setIsInView] = useState<boolean>(true);
+
+  const reduced = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    getReducedMotionServerSnapshot
+  );
+
+  // Scroll smoothly to any card along the pinned horizontal ScrollTrigger timeline
+  const scrollToModule = (targetIdx: number) => {
+    const clampedIdx = clamp(targetIdx, 0, N - 1);
+    if (reduced) {
+      cardRefs.current[clampedIdx]?.scrollIntoView({ behavior: "auto", block: "center" });
+      return;
+    }
+
+    const st = stRef.current;
+    if (!st) return;
+    const targetY = st.start + (clampedIdx / (N - 1)) * (st.end - st.start);
+    const lenis = getLenisInstance();
+    if (lenis) {
+      lenis.scrollTo(targetY, { duration: 1.0 });
+    } else {
+      window.scrollTo({ top: targetY, behavior: "smooth" });
     }
   };
 
-  // Move next / prev
-  const nextSlide = useCallback(() => {
-    setWithTransition(true);
-    setTrackIndex((prev) => prev + 1);
-  }, []);
+  useIsomorphicLayoutEffect(() => {
+    if (reduced || !pinSectionRef.current || !viewportRef.current || !trackRef.current) return;
+    gsap.registerPlugin(ScrollTrigger);
 
-  const prevSlide = useCallback(() => {
-    setWithTransition(true);
-    setTrackIndex((prev) => prev - 1);
-  }, []);
+    const pinContainer = pinSectionRef.current;
+    const viewport = viewportRef.current;
+    const track = trackRef.current;
 
-  // Auto-scrolling: halts for 2.5 seconds (between 2 and 3 seconds), then slides smoothly, infinite loop
-  useEffect(() => {
-    if (isPaused || !isPlayingAuto || expandedIndex !== null) return;
+    let maxTravel = 0;
 
-    // Halts for 2.5 seconds as explicitly requested
-    const timer = setTimeout(() => {
-      nextSlide();
-    }, 2500);
+    // Measure centered padding + exact total horizontal travel distance
+    const measureLayout = () => {
+      const vw = viewport.clientWidth || window.innerWidth;
+      const firstCard = cardRefs.current[0];
+      const cardW = firstCard?.offsetWidth || Math.min(840, vw * 0.62);
+      const sidePad = Math.max(16, (vw - cardW) / 2);
 
-    return () => clearTimeout(timer);
-  }, [trackIndex, isPaused, isPlayingAuto, expandedIndex, nextSlide]);
+      track.style.paddingLeft = `${sidePad}px`;
+      track.style.paddingRight = `${sidePad}px`;
 
-  // Jump to dot
-  const handleDotClick = (targetIndex: number) => {
-    const currentMod = trackIndex % N;
-    let diff = targetIndex - currentMod;
-    if (diff > N / 2) diff -= N;
-    if (diff < -N / 2) diff += N;
-    setWithTransition(true);
-    setTrackIndex(trackIndex + diff);
-  };
-
-  // Keyboard navigation
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (expandedIndex !== null) {
-        if (e.key === "Escape") setExpandedIndex(null);
-        return;
-      }
-      if (e.key === "ArrowLeft") prevSlide();
-      if (e.key === "ArrowRight") nextSlide();
+      maxTravel = Math.max(0, track.scrollWidth - vw);
     };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [expandedIndex, prevSlide, nextSlide]);
 
-  const activeOriginalIndex = trackIndex % N;
-  const activeModule = modules[activeOriginalIndex];
+    // Apple-style scale & opacity depth curve per card relative to viewport center
+    const applyAppleCardFocus = (progress: number) => {
+      const f = progress * (N - 1);
+      const rounded = clamp(Math.round(f), 0, N - 1);
+
+      cardRefs.current.forEach((card, i) => {
+        if (!card) return;
+        const dist = Math.abs(i - f);
+        const scale = Math.max(0.88, 1 - dist * 0.085);
+        const opacity = clamp(1 - dist * 0.42, 0.38, 1);
+
+        card.style.transform = `scale(${scale.toFixed(4)})`;
+        card.style.opacity = opacity.toFixed(3);
+      });
+
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${clamp(progress, 0, 1).toFixed(4)})`;
+      }
+
+      if (counterRef.current) {
+        counterRef.current.textContent = `[ ${modules[rounded].num} / 0${N} ]`;
+      }
+
+      if (rounded !== activeIndexRef.current) {
+        activeIndexRef.current = rounded;
+        setActiveIndex(rounded);
+      }
+    };
+
+    measureLayout();
+    applyAppleCardFocus(0);
+
+    const ctx = gsap.context(() => {
+      // Pin section & scrub horizontally ONLY on user scroll (scroll down -> next, scroll up -> back)
+      const tween = gsap.to(track, {
+        x: () => -maxTravel,
+        ease: "none",
+        scrollTrigger: {
+          trigger: pinContainer,
+          start: "top top",
+          end: () => `+=${Math.max(1600, maxTravel * 1.45)}`,
+          pin: true,
+          anticipatePin: 1,
+          scrub: 0.65,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => applyAppleCardFocus(self.progress),
+        },
+      });
+
+      stRef.current = tween.scrollTrigger ?? null;
+
+      const io = new IntersectionObserver(
+        ([entry]) => setIsInView(entry.isIntersecting),
+        { threshold: 0.02 }
+      );
+      io.observe(pinContainer);
+
+      const ro = new ResizeObserver(() => {
+        measureLayout();
+        ScrollTrigger.refresh();
+      });
+      ro.observe(viewport);
+
+      document.fonts?.ready.then(() => {
+        measureLayout();
+        ScrollTrigger.refresh();
+      });
+
+      return () => {
+        stRef.current = null;
+        io.disconnect();
+        ro.disconnect();
+      };
+    }, pinSectionRef);
+
+    return () => ctx.revert();
+  }, [reduced]);
+
+  useEffect(() => {
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setExpandedIndex(null);
+    };
+    if (expandedIndex !== null) {
+      window.addEventListener("keydown", handleEsc);
+    }
+    return () => window.removeEventListener("keydown", handleEsc);
+  }, [expandedIndex]);
 
   return (
     <section
-      id="monthly-growth-support"
-      className="relative z-10 w-full bg-[#EFECE6] text-[#111827] overflow-hidden border-t border-black/[0.08] py-20 sm:py-28"
+      id="monthly-growth"
+      aria-labelledby="monthly-growth-heading"
+      className="relative z-10 w-full bg-[#EFECE6] text-[#151412] border-t border-black/[0.08] selection:bg-[#2554E8] selection:text-white"
     >
-      {/* Background Structural Guide Lines */}
-      <div className="absolute inset-0 pointer-events-none z-0 flex justify-between max-w-[1400px] mx-auto px-6 lg:px-12">
-        {[...Array(5)].map((_, i) => (
-          <div
-            key={i}
-            className="h-full border-r border-black/[0.04] first:border-l first:border-black/[0.04]"
-          />
-        ))}
-      </div>
+      {/* ================= PINNED APPLE HORIZONTAL SCROLL CAROUSEL ================= */}
+      <div
+        ref={pinSectionRef}
+        className={
+          reduced
+            ? "py-20 px-4 sm:px-8 lg:px-12 max-w-[1200px] mx-auto"
+            : "relative w-full h-[100svh] overflow-hidden flex flex-col justify-between bg-[#EFECE6]"
+        }
+      >
+        {/* Background Architectural Guidelines */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none z-0 flex justify-between max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12"
+        >
+          {[...Array(7)].map((_, i) => (
+            <div
+              key={i}
+              className="h-full border-r border-black/[0.05] first:border-l first:border-black/[0.05]"
+            />
+          ))}
+        </div>
 
-      <div className="relative z-10 max-w-[1400px] mx-auto px-6 lg:px-12">
-        {/* Section Header Tag */}
-        <div className="pb-5 border-b border-black/[0.08] mb-10 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <span className="w-2.5 h-2.5 bg-[#2554E8] rounded-none" />
-            <span className="font-mono text-xs sm:text-sm tracking-[0.25em] uppercase font-bold text-[#111827]">
-              ONGOING PARTNERSHIP
+        {/* Top Header */}
+        <header
+          className={
+            reduced
+              ? "mb-10"
+              : "relative z-20 w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-12 pt-5 sm:pt-7 shrink-0"
+          }
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#151412]/10">
+            <div className="flex items-center gap-2.5">
+              <span className="w-2.5 h-2.5 bg-[#2554E8]" />
+              <span className="font-mono text-xs tracking-[0.2em] uppercase font-bold text-[#151412]">
+                POST-LAUNCH EVOLUTION
+              </span>
+            </div>
+
+            <span
+              ref={counterRef}
+              className="font-mono text-xs text-[#2554E8] tracking-widest uppercase font-bold"
+            >
+              [ 01 / 0{N} ]
             </span>
           </div>
-          <span className="font-mono text-xs sm:text-sm text-[#2554E8] tracking-widest uppercase font-bold">
-            [ MONTHLY GROWTH ENGINE ]
-          </span>
-        </div>
 
-        {/* Big Typography Section Headline */}
-        <div className="mb-12 sm:mb-16 max-w-4xl">
-          <h2 className="text-4xl sm:text-6xl lg:text-7xl font-black tracking-tighter leading-[0.92] text-[#111827] uppercase select-none mb-4">
-            SUSTAINED BRAND MOMENTUM <br />
-            <span className="text-[#2554E8]">WITHOUT IN-HOUSE OVERHEAD.</span>
-          </h2>
-          <p className="font-sans text-base sm:text-xl text-[#475569] font-normal leading-relaxed">
-            Building a digital presence is step one. Maintaining consistent customer momentum and compound growth is step two. OneNexus acts as your dedicated monthly growth team.
-          </p>
-        </div>
-
-        {/* Partnership Performance Metrics Bar with Sharp Corners */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-16 sm:mb-20">
-          <div className="p-6 bg-white border border-black/[0.08] rounded-none shadow-none flex items-center gap-4">
-            <div className="w-12 h-12 bg-[#2554E8]/10 text-[#2554E8] flex items-center justify-center shrink-0 rounded-none">
-              <TrendingUp size={24} />
-            </div>
-            <div>
-              <span className="font-mono text-2xl font-black text-[#111827] block">3.4x</span>
-              <span className="font-mono text-xs text-neutral-500 uppercase tracking-wider font-bold">
-                AVERAGE REACH MULTIPLIER
-              </span>
-            </div>
+          <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 pt-3">
+            <h2
+              id="monthly-growth-heading"
+              className="font-sans text-2xl sm:text-4xl lg:text-5xl font-black tracking-tight text-[#151412] uppercase"
+            >
+              MONTHLY GROWTH <span className="text-[#2554E8]">SUPPORT.</span>
+            </h2>
+            {!reduced && (
+              <p className="font-mono text-[11px] text-[#282D3B]/75 uppercase tracking-wider hidden md:block">
+                SCROLL TO ADVANCE CARDS · SCROLL UP TO GO BACKWARD
+              </p>
+            )}
           </div>
+        </header>
 
-          <div className="p-6 bg-white border border-black/[0.08] rounded-none shadow-none flex items-center gap-4">
-            <div className="w-12 h-12 bg-[#2554E8]/10 text-[#2554E8] flex items-center justify-center shrink-0 rounded-none">
-              <ShieldCheck size={24} />
-            </div>
-            <div>
-              <span className="font-mono text-2xl font-black text-[#111827] block">100%</span>
-              <span className="font-mono text-xs text-neutral-500 uppercase tracking-wider font-bold">
-                BRAND CONSISTENCY GUARANTEE
-              </span>
-            </div>
-          </div>
-
-          <div className="p-6 bg-white border border-black/[0.08] rounded-none shadow-none flex items-center gap-4">
-            <div className="w-12 h-12 bg-[#2554E8]/10 text-[#2554E8] flex items-center justify-center shrink-0 rounded-none">
-              <Zap size={24} />
-            </div>
-            <div>
-              <span className="font-mono text-2xl font-black text-[#111827] block">WEEKLY</span>
-              <span className="font-mono text-xs text-neutral-500 uppercase tracking-wider font-bold">
-                DEPLOYMENTS & CRO AUDITS
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* =========================================================================
-          HIGH-PERFORMANCE HARDWARE-ACCELERATED SHARP-CORNERED CAROUSEL
-          - Zero lag: GPU translate3d with willChange, zero heavy blurs
-          - 100% Sharp corners (rounded-none) matching OneNexus brutalist design
-          - Halts for 2 to 3 seconds (2.5s) then slides automatically to next card
-          - Peeking cards on left and right, active card centered
-          - Click card to expand rich content modal
-      ========================================================================== */}
-      <div
-        ref={containerRef}
-        className="relative w-full overflow-hidden select-none"
-        onMouseEnter={() => setIsPaused(true)}
-        onMouseLeave={() => setIsPaused(false)}
-      >
-        {/* Track with Hardware Acceleration */}
+        {/* Horizontal Apple Showcase Viewport */}
         <div
-          className="flex items-center"
-          style={{
-            transform: `translate3d(${translateX}px, 0, 0)`,
-            transition: withTransition
-              ? "transform 500ms cubic-bezier(0.16, 1, 0.3, 1)"
-              : "none",
-            willChange: "transform",
-            gap: `${gap}px`,
-          }}
-          onTransitionEnd={handleTransitionEnd}
+          ref={viewportRef}
+          className={
+            reduced
+              ? "space-y-8"
+              : "relative z-10 flex-1 min-h-0 w-full flex items-center overflow-hidden"
+          }
         >
-          {extendedModules.map((item, idx) => {
-            const isActive = idx === trackIndex;
-            const originalIdx = idx % N;
+          <div
+            ref={trackRef}
+            className={
+              reduced
+                ? "space-y-8 w-full"
+                : "flex items-center gap-6 sm:gap-10 w-max will-change-transform"
+            }
+          >
+            {modules.map((item, idx) => {
+              const isCenter = idx === activeIndex;
+              const isNearCenter = Math.abs(idx - activeIndex) <= 1;
 
-            return (
-              <div
-                key={idx}
-                style={{ width: `${cardWidth}px` }}
-                className="shrink-0"
-              >
-                {/* Large Outer Card Container with Sharp Corners (OneNexus Architecture) */}
+              return (
                 <div
+                  key={item.id}
+                  ref={(el) => {
+                    cardRefs.current[idx] = el;
+                  }}
                   onClick={() => {
-                    if (isActive) {
-                      setExpandedIndex(originalIdx);
+                    if (isCenter || reduced) {
+                      setExpandedIndex(idx);
                     } else {
-                      setWithTransition(true);
-                      setTrackIndex(idx);
+                      scrollToModule(idx);
                     }
                   }}
-                  className={`group relative rounded-none border transition-all duration-300 cursor-pointer p-4 sm:p-7 lg:p-9 ${
-                    isActive
-                      ? "bg-[#EAE7DF] border-black/20 opacity-100"
-                      : "bg-[#E5E2DA] border-black/10 opacity-40 hover:opacity-70"
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      if (isCenter || reduced) {
+                        setExpandedIndex(idx);
+                      } else {
+                        scrollToModule(idx);
+                      }
+                    }
+                  }}
+                  aria-label={`Module ${item.num}: ${item.title}. ${
+                    isCenter ? "Click to open full deliverables" : "Click to focus"
                   }`}
+                  className={
+                    reduced
+                      ? "w-full bg-white rounded-[22px] border border-[#151412]/15 overflow-hidden shadow-md cursor-pointer"
+                      : `shrink-0 w-[86vw] sm:w-[74vw] md:w-[64vw] lg:w-[58vw] max-w-[880px] h-[min(450px,62svh)] sm:h-[430px] lg:h-[465px] rounded-[24px] bg-white border overflow-hidden cursor-pointer will-change-[transform,opacity] transition-shadow duration-300 ${
+                          isCenter
+                            ? "border-[#151412]/20 shadow-[0_28px_72px_rgba(21,20,18,0.14)]"
+                            : "border-[#151412]/10 shadow-[0_12px_32px_rgba(21,20,18,0.06)]"
+                        }`
+                  }
                 >
-                  {/* Inner Floating Mockup Card with Sharp Corners */}
-                  <div className="relative w-full max-w-2xl mx-auto">
-                    {/* Window Card with Sharp Corners and Clean Borders */}
-                    <div className="relative bg-white rounded-none border border-black/15 shadow-none overflow-hidden transition-transform duration-200 group-hover:-translate-y-0.5">
-                      {/* Window Header */}
-                      <div className="px-4 sm:px-6 py-3 border-b border-black/10 flex items-center justify-between bg-white rounded-none">
-                        {/* Placeholder pill on the left with sharp corners */}
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-24 sm:w-32 h-2.5 bg-neutral-300 rounded-none" />
-                          <span className="hidden sm:inline-block px-2 py-0.5 bg-[#111827] text-[10px] font-mono text-white uppercase tracking-widest font-bold rounded-none">
-                            MOD {item.num}
+                  <div className="grid grid-cols-1 sm:grid-cols-12 h-full w-full">
+                    {/* Left Half: Copy, Top 3 Deliverables & Cadence */}
+                    <div className="sm:col-span-7 p-6 sm:p-8 lg:p-10 flex flex-col justify-between h-full">
+                      <div>
+                        <div className="flex items-center gap-2.5 mb-3 sm:mb-4">
+                          <span
+                            className={`px-2.5 py-1 font-mono text-[11px] font-bold tracking-widest uppercase ${
+                              isCenter
+                                ? "bg-[#2554E8] text-white"
+                                : "bg-[#151412] text-white"
+                            }`}
+                          >
+                            {item.num}
+                          </span>
+                          <span className="font-mono text-[10px] sm:text-xs font-bold uppercase tracking-[0.14em] text-[#2554E8] truncate">
+                            {item.category}
                           </span>
                         </div>
 
-                        {/* Control icons on the right with sharp square buttons */}
-                        <div className="flex items-center gap-1 text-neutral-500">
-                          <button
-                            type="button"
-                            aria-label="Thumbs up"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setLikedMap((prev) => ({
-                                ...prev,
-                                [originalIdx]: !prev[originalIdx],
-                              }));
-                            }}
-                            className={`p-1.5 rounded-none border border-transparent hover:border-black/10 hover:bg-neutral-100 transition-colors ${
-                              likedMap[originalIdx] ? "text-[#2554E8] bg-[#2554E8]/10" : "text-neutral-500"
-                            }`}
-                          >
-                            <ThumbsUp size={14} className="sm:w-4 sm:h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Thumbs down"
-                            onClick={(e) => e.stopPropagation()}
-                            className="p-1.5 rounded-none border border-transparent hover:border-black/10 hover:bg-neutral-100 transition-colors text-neutral-500"
-                          >
-                            <ThumbsDown size={14} className="sm:w-4 sm:h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="More options"
-                            onClick={(e) => e.stopPropagation()}
-                            className="p-1.5 rounded-none border border-transparent hover:border-black/10 hover:bg-neutral-100 transition-colors text-neutral-500"
-                          >
-                            <MoreVertical size={14} className="sm:w-4 sm:h-4" />
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="Close preview"
-                            onClick={(e) => e.stopPropagation()}
-                            className="p-1.5 rounded-none border border-transparent hover:border-black/10 hover:bg-neutral-100 transition-colors text-neutral-500"
-                          >
-                            <X size={14} className="sm:w-4 sm:h-4" />
-                          </button>
-                        </div>
+                        <h3 className="font-sans text-2xl sm:text-3xl lg:text-4xl font-black tracking-tight leading-[1.04] uppercase text-[#151412] mb-2.5 sm:mb-3">
+                          {item.title}
+                        </h3>
+
+                        <p className="font-sans text-xs sm:text-sm lg:text-base text-[#282D3B] leading-relaxed line-clamp-3">
+                          {item.tagline}
+                        </p>
+
+                        <ul className="mt-4 sm:mt-5 space-y-2 border-t border-[#151412]/10 pt-3.5 hidden sm:block">
+                          {item.deliverables.slice(0, 3).map((del) => (
+                            <li
+                              key={del.title}
+                              className="flex items-center gap-2 font-mono text-[11px] font-semibold text-[#151412]"
+                            >
+                              <CheckCircle2
+                                size={13}
+                                className="text-[#2554E8] shrink-0"
+                              />
+                              <span className="truncate">{del.title}</span>
+                            </li>
+                          ))}
+                        </ul>
                       </div>
 
-                      {/* Mockup Canvas Body with Sharp Corners */}
-                      <div className="p-4 sm:p-6 min-h-[190px] sm:min-h-[230px] flex flex-col justify-between bg-neutral-50/80 rounded-none">
-                        {/* ================= CARD 01: Video Player (Sharp Architectural OneNexus Style) ================= */}
-                        {originalIdx === 0 && (
-                          <div className="relative w-full border border-black/10 rounded-none bg-white p-4 sm:p-5 flex flex-col justify-between min-h-[170px] sm:min-h-[195px]">
-                            {/* Graphic elements */}
-                            <div className="flex justify-between items-start">
-                              <div className="w-12 sm:w-16 h-7 sm:h-8 bg-[#2554E8]/10 border border-[#2554E8]/30 rounded-none flex items-center justify-center">
-                                <Sparkles size={14} className="text-[#2554E8]" />
-                              </div>
-                              <div className="w-24 sm:w-32 h-2.5 bg-neutral-200 rounded-none" />
-                              <div className="w-10 sm:w-12 h-7 sm:h-8 bg-neutral-100 border border-neutral-200 rounded-none" />
-                            </div>
+                      <div className="pt-4 border-t border-[#151412]/10 flex items-center justify-between gap-4">
+                        <div>
+                          <span className="font-mono text-xl sm:text-2xl font-black text-[#2554E8] leading-none block uppercase">
+                            {item.cadence}
+                          </span>
+                          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#282D3B]/70">
+                            {item.cadenceLabel}
+                          </span>
+                        </div>
 
-                            {/* Centered Sharp Blue Play/Pause Button */}
-                            <div className="relative py-2 flex flex-col items-center justify-center">
-                              <button
-                                type="button"
-                                aria-label="Play or pause preview video"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setVideoPlaying(!videoPlaying);
-                                }}
-                                className="w-12 h-12 sm:w-14 sm:h-14 bg-[#2554E8] hover:bg-[#1a42be] text-white rounded-none flex items-center justify-center shadow-none hover:scale-105 active:scale-95 transition-transform"
-                              >
-                                {videoPlaying ? (
-                                  <Pause size={18} className="fill-white" />
-                                ) : (
-                                  <Play size={18} className="fill-white ml-0.5" />
-                                )}
-                              </button>
-
-                              {/* Graduation cap / explainers outline icon */}
-                              <div className="mt-2 text-neutral-400 flex items-center justify-center">
-                                <svg
-                                  className="w-7 h-7 sm:w-8 sm:h-8 stroke-neutral-500 stroke-[1.5] fill-none"
-                                  viewBox="0 0 24 24"
-                                >
-                                  <path d="M22 10v6M2 10l10-5 10 5-10 5z" />
-                                  <path d="M6 12v5c3 3 9 3 12 0v-5" />
-                                </svg>
-                              </div>
-                            </div>
-
-                            {/* Sharp Video Scrubber Timeline */}
-                            <div className="flex items-center gap-2 sm:gap-3 text-[11px] sm:text-xs font-mono text-neutral-600 font-bold">
-                              <span>0:12</span>
-                              <div className="relative flex-1 h-2 bg-neutral-200 rounded-none overflow-hidden">
-                                <div className="absolute left-0 top-0 bottom-0 w-[24%] bg-[#2554E8] rounded-none" />
-                              </div>
-                              <div className="-ml-2 w-3 h-3 bg-[#2554E8] rounded-none border border-white shrink-0" />
-                              <span className="shrink-0">0:59</span>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* ================= CARD 02: Account Architecture & Calendar ================= */}
-                        {originalIdx === 1 && (
-                          <div className="relative w-full border border-black/10 rounded-none bg-white p-4 sm:p-5 flex flex-col justify-between min-h-[170px] sm:min-h-[195px]">
-                            <div className="flex items-center justify-between pb-2.5 border-b border-neutral-100">
-                              <div className="flex items-center gap-2">
-                                <Calendar size={14} className="text-[#2554E8]" />
-                                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-neutral-900">
-                                  Weekly Cadence Grid
-                                </span>
-                              </div>
-                              <span className="px-2 py-0.5 bg-emerald-50 text-emerald-800 text-[10px] font-mono font-bold uppercase tracking-wider rounded-none border border-emerald-300">
-                                Active • 100% On-Schedule
-                              </span>
-                            </div>
-
-                            {/* Schedule Day Columns with Sharp Corners */}
-                            <div className="grid grid-cols-5 gap-1.5 sm:gap-2 py-2">
-                              {["MON", "TUE", "WED", "THU", "FRI"].map((day, d) => (
-                                <div
-                                  key={d}
-                                  className={`p-2 rounded-none border text-center ${
-                                    d === 1 || d === 3
-                                      ? "bg-[#2554E8]/5 border-[#2554E8]"
-                                      : "bg-neutral-50 border-neutral-200"
-                                  }`}
-                                >
-                                  <span className="block text-[9px] font-mono font-bold text-neutral-500">
-                                    {day}
-                                  </span>
-                                  <div
-                                    className={`mt-1.5 mx-auto w-5 h-5 rounded-none flex items-center justify-center text-[10px] font-mono font-bold ${
-                                      d === 1 || d === 3
-                                        ? "bg-[#2554E8] text-white"
-                                        : "bg-neutral-200 text-neutral-700"
-                                    }`}
-                                  >
-                                    {d === 1 ? "4K" : d === 3 ? "REEL" : "✓"}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-
-                            {/* Aesthetic harmony swatch bar with Sharp Corners */}
-                            <div className="flex items-center justify-between pt-2 border-t border-neutral-100 text-[11px] font-mono text-neutral-500">
-                              <span className="text-[10px] uppercase font-bold text-neutral-700">
-                                Palette Uniformity
-                              </span>
-                              <div className="flex items-center gap-1.5">
-                                <span className="w-3.5 h-3.5 rounded-none bg-[#111827] border border-black/20" />
-                                <span className="w-3.5 h-3.5 rounded-none bg-[#2554E8] border border-black/20" />
-                                <span className="w-3.5 h-3.5 rounded-none bg-[#EFECE6] border border-black/20" />
-                                <span className="w-3.5 h-3.5 rounded-none bg-[#38BDF8] border border-black/20" />
-                              </div>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* ================= CARD 03: Telemetry & CRO Funnel ================= */}
-                        {originalIdx === 2 && (
-                          <div className="relative w-full border border-black/10 rounded-none bg-white p-4 sm:p-5 flex flex-col justify-between min-h-[170px] sm:min-h-[195px]">
-                            <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
-                              <div className="flex items-center gap-2">
-                                <BarChart3 size={14} className="text-[#2554E8]" />
-                                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-neutral-900">
-                                  Conversion Funnel Audit
-                                </span>
-                              </div>
-                              <span className="flex items-center gap-1.5 text-[10px] font-mono font-bold text-emerald-700 uppercase">
-                                <span className="w-2 h-2 rounded-none bg-emerald-600 animate-pulse" />
-                                Telemetry Active
-                              </span>
-                            </div>
-
-                            {/* Metric Display & Funnel Bars with Sharp Corners */}
-                            <div className="grid grid-cols-12 gap-3 items-center py-2">
-                              <div className="col-span-5 p-2 bg-neutral-50 rounded-none border border-neutral-200 text-center">
-                                <span className="block font-mono text-xl sm:text-2xl font-black text-[#2554E8]">
-                                  +38.4%
-                                </span>
-                                <span className="text-[9px] font-mono font-bold uppercase text-neutral-500 tracking-wider">
-                                  CRO Lift
-                                </span>
-                              </div>
-
-                              <div className="col-span-7 space-y-1.5">
-                                <div>
-                                  <div className="flex justify-between text-[10px] font-mono text-neutral-600 mb-0.5">
-                                    <span>Landing Depth</span>
-                                    <span>86%</span>
-                                  </div>
-                                  <div className="h-1.5 w-full bg-neutral-100 rounded-none overflow-hidden">
-                                    <div className="h-full bg-neutral-900 rounded-none w-[86%]" />
-                                  </div>
-                                </div>
-                                <div>
-                                  <div className="flex justify-between text-[10px] font-mono text-neutral-600 mb-0.5">
-                                    <span>Checkout Velocity</span>
-                                    <span>48%</span>
-                                  </div>
-                                  <div className="h-1.5 w-full bg-neutral-100 rounded-none overflow-hidden">
-                                    <div className="h-full bg-[#2554E8] rounded-none w-[48%]" />
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center justify-between pt-2 border-t border-neutral-100 text-[10px] font-mono text-neutral-500">
-                              <span>Core Web Vitals: 99/100</span>
-                              <span>Session Latency: 0.38s</span>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* ================= CARD 04: Campaign Scaling & Launchpad ================= */}
-                        {originalIdx === 3 && (
-                          <div className="relative w-full border border-black/10 rounded-none bg-white p-4 sm:p-5 flex flex-col justify-between min-h-[170px] sm:min-h-[195px]">
-                            <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
-                              <div className="flex items-center gap-2">
-                                <SlidersHorizontal size={14} className="text-[#2554E8]" />
-                                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-neutral-900">
-                                  Launch System Telemetry
-                                </span>
-                              </div>
-                              <span className="px-2 py-0.5 bg-[#2554E8] text-white text-[10px] font-mono font-bold uppercase tracking-wider rounded-none">
-                                Scale Mode
-                              </span>
-                            </div>
-
-                            {/* Split Test A / B Cards with Sharp Corners */}
-                            <div className="grid grid-cols-2 gap-2 py-2">
-                              <div className="p-2.5 rounded-none border border-[#2554E8] bg-[#2554E8]/5">
-                                <div className="flex justify-between items-center mb-1">
-                                  <span className="text-[10px] font-mono font-bold text-[#2554E8]">
-                                    Variant A (Winner)
-                                  </span>
-                                  <Award size={12} className="text-[#2554E8]" />
-                                </div>
-                                <span className="font-mono text-lg font-black text-[#111827] block">
-                                  4.2x ROAS
-                                </span>
-                                <span className="text-[9px] font-mono text-neutral-500">
-                                  Video Hook + Dynamic Landing
-                                </span>
-                              </div>
-
-                              <div className="p-2.5 rounded-none border border-neutral-200 bg-neutral-50">
-                                <div className="flex justify-between items-center mb-1">
-                                  <span className="text-[10px] font-mono font-bold text-neutral-500">
-                                    Variant B
-                                  </span>
-                                </div>
-                                <span className="font-mono text-lg font-black text-neutral-600 block">
-                                  2.8x ROAS
-                                </span>
-                                <span className="text-[9px] font-mono text-neutral-500">
-                                  Static Hero Baseline
-                                </span>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center justify-between pt-2 border-t border-neutral-100 text-[10px] font-mono text-neutral-500">
-                              <span>Ad Spend Optimized: 100%</span>
-                              <span className="text-emerald-700 font-bold">+52% Efficiency</span>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* ================= CARD 05: Omnichannel Retention Engine ================= */}
-                        {originalIdx === 4 && (
-                          <div className="relative w-full border border-black/10 rounded-none bg-white p-4 sm:p-5 flex flex-col justify-between min-h-[170px] sm:min-h-[195px]">
-                            <div className="flex items-center justify-between pb-2 border-b border-neutral-100">
-                              <div className="flex items-center gap-2">
-                                <MessageSquare size={14} className="text-[#2554E8]" />
-                                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-neutral-900">
-                                  Lifecycle Retention Conduit
-                                </span>
-                              </div>
-                              <span className="px-2 py-0.5 bg-[#111827] text-white text-[10px] font-mono font-bold uppercase tracking-wider rounded-none">
-                                Automated
-                              </span>
-                            </div>
-
-                            {/* Connected Nodes with Sharp Corners */}
-                            <div className="flex items-center justify-between gap-1.5 py-3">
-                              <div className="flex-1 p-2 bg-neutral-50 border border-neutral-200 rounded-none text-center">
-                                <span className="block text-[9px] font-mono text-neutral-400 font-bold uppercase">
-                                  01 Inbound
-                                </span>
-                                <span className="text-[10px] font-mono font-bold text-neutral-800">
-                                  Lead Capture
-                                </span>
-                              </div>
-                              <span className="text-neutral-400 font-mono text-xs">→</span>
-                              <div className="flex-1 p-2 bg-[#2554E8]/5 border border-[#2554E8] rounded-none text-center">
-                                <span className="block text-[9px] font-mono text-[#2554E8] font-bold uppercase">
-                                  02 Nurture
-                                </span>
-                                <span className="text-[10px] font-mono font-bold text-neutral-800">
-                                  VIP Email Flow
-                                </span>
-                              </div>
-                              <span className="text-neutral-400 font-mono text-xs">→</span>
-                              <div className="flex-1 p-2 bg-neutral-50 border border-neutral-200 rounded-none text-center">
-                                <span className="block text-[9px] font-mono text-neutral-400 font-bold uppercase">
-                                  03 Repeat
-                                </span>
-                                <span className="text-[10px] font-mono font-bold text-neutral-800">
-                                  Review Loop
-                                </span>
-                              </div>
-                            </div>
-
-                            <div className="flex items-center justify-between pt-2 border-t border-neutral-100 text-[10px] font-mono text-neutral-500">
-                              <span>Open Rate: 68.2%</span>
-                              <span className="text-emerald-700 font-bold">2.6x Lifetime Value</span>
-                            </div>
-                          </div>
-                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            if (!isCenter && !reduced) {
+                              scrollToModule(idx);
+                            } else {
+                              setExpandedIndex(idx);
+                            }
+                          }}
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 bg-[#151412] hover:bg-[#2554E8] text-white font-mono text-[11px] font-bold uppercase tracking-widest transition-colors cursor-pointer shrink-0"
+                        >
+                          <span>{isCenter || reduced ? "FULL SCOPE" : "VIEW"}</span>
+                          <ArrowUpRight size={14} />
+                        </button>
                       </div>
                     </div>
 
-                    {/* Sharp Click-to-Expand Badge on the Card */}
-                    <div className="mt-3.5 flex items-center justify-end">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-white border border-black/15 rounded-none font-mono text-[10px] text-neutral-700 uppercase tracking-widest font-bold group-hover:bg-[#2554E8] group-hover:text-white group-hover:border-[#2554E8] transition-colors">
-                        <span>Click to expand full details</span>
-                        <Maximize2 size={11} />
-                      </span>
+                    {/* Right Half: Animated Pixel Artwork */}
+                    <div className="sm:col-span-5 relative h-[155px] sm:h-full bg-[#151412] border-t sm:border-t-0 sm:border-l border-[#151412]/10 overflow-hidden">
+                      <ModulePixelCanvas
+                        moduleIndex={idx}
+                        isPlaying={isInView && isNearCenter && !reduced}
+                        ariaLabel={`Pixel artwork illustrating ${item.title}`}
+                      />
+                      <div className="absolute bottom-3 right-3 px-2.5 py-1 bg-[#151412]/80 text-white font-mono text-[10px] font-bold uppercase tracking-widest">
+                        {item.turnaround}
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
 
-        {/* =========================================================================
-            BOTTOM INFORMATION BAR (Sharp Brutalist OneNexus Layout)
-            - Left: Title & Minimal Description
-            - Right: Sharp Segment Indicators & Arrow Controls
-        ========================================================================== */}
-        <div
-          className="mx-auto mt-6 sm:mt-8 px-6 lg:px-12 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5"
-          style={{ maxWidth: `${cardWidth + 48}px` }}
-        >
-          {/* Left Text */}
-          <div className="max-w-xl">
-            <h3 className="font-sans text-2xl sm:text-3xl font-black text-[#111827] uppercase tracking-tight">
-              {activeModule.title}
-            </h3>
-            <p className="font-sans text-sm sm:text-base text-neutral-600 font-normal leading-relaxed mt-1">
-              {activeModule.tagline}
-            </p>
-          </div>
+        {/* Bottom Apple Pill Step Navigator & Progress Line */}
+        {!reduced && (
+          <nav
+            aria-label="Monthly growth showcase controls"
+            className="relative z-20 w-full max-w-[820px] mx-auto px-4 pb-5 sm:pb-7 shrink-0"
+          >
+            <div className="bg-white/95 border border-[#151412]/15 rounded-full shadow-xs px-3 py-2 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => scrollToModule(activeIndex - 1)}
+                disabled={activeIndex === 0}
+                aria-label="Previous module"
+                className="w-8 h-8 rounded-full border border-[#151412]/15 bg-[#EFECE6] hover:bg-[#151412] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed grid place-items-center text-[#151412] transition-colors cursor-pointer shrink-0"
+              >
+                <ChevronLeft size={16} />
+              </button>
 
-          {/* Right Navigation & Sharp Indicator Segments */}
-          <div className="flex items-center gap-2.5 shrink-0 self-start sm:self-center">
-            {/* Minimal Prev / Next Arrows with Sharp Corners */}
-            <button
-              type="button"
-              onClick={prevSlide}
-              aria-label="Previous card"
-              className="w-8 h-8 rounded-none border border-black/15 bg-white hover:bg-[#111827] hover:text-white flex items-center justify-center text-neutral-800 transition-colors"
-            >
-              <ChevronLeft size={16} />
-            </button>
+              <div className="flex-1 flex items-center justify-center gap-1.5 sm:gap-2.5">
+                {modules.map((mod, dotIdx) => {
+                  const isDotActive = dotIdx === activeIndex;
+                  return (
+                    <button
+                      key={mod.id}
+                      type="button"
+                      aria-label={`Scroll to module ${mod.num}: ${mod.title}`}
+                      onClick={() => scrollToModule(dotIdx)}
+                      className="flex items-center gap-1.5 px-1.5 py-1 cursor-pointer focus:outline-none group"
+                    >
+                      <span
+                        className={`block h-2 rounded-full transition-all duration-300 ${
+                          isDotActive
+                            ? "w-7 bg-[#2554E8]"
+                            : "w-2 bg-[#151412]/25 group-hover:bg-[#151412]/55"
+                        }`}
+                      />
+                      <span
+                        className={`hidden md:inline font-mono text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                          isDotActive
+                            ? "text-[#2554E8]"
+                            : "text-[#151412]/45 group-hover:text-[#151412]"
+                        }`}
+                      >
+                        {mod.num}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
-            {/* Pagination Indicators with Sharp Corners (`▬ ▬ ▬ ▬ ▬`) */}
-            <div className="flex items-center gap-1.5 px-2">
-              {modules.map((_, dotIdx) => {
-                const isDotActive = dotIdx === activeOriginalIndex;
-                return (
-                  <button
-                    key={dotIdx}
-                    type="button"
-                    aria-label={`Jump to slide ${dotIdx + 1}`}
-                    onClick={() => handleDotClick(dotIdx)}
-                    className="focus:outline-none py-1.5 cursor-pointer"
-                  >
-                    {isDotActive ? (
-                      <span className="block w-7 h-1.5 bg-[#111827] rounded-none transition-all duration-200" />
-                    ) : (
-                      <span className="block w-2.5 h-1.5 bg-neutral-300 hover:bg-neutral-500 rounded-none transition-all duration-200" />
-                    )}
-                  </button>
-                );
-              })}
+              <button
+                type="button"
+                onClick={() => scrollToModule(activeIndex + 1)}
+                disabled={activeIndex === N - 1}
+                aria-label="Next module"
+                className="w-8 h-8 rounded-full border border-[#151412]/15 bg-[#EFECE6] hover:bg-[#151412] hover:text-white disabled:opacity-30 disabled:cursor-not-allowed grid place-items-center text-[#151412] transition-colors cursor-pointer shrink-0"
+              >
+                <ChevronRight size={16} />
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={nextSlide}
-              aria-label="Next card"
-              className="w-8 h-8 rounded-none border border-black/15 bg-white hover:bg-[#111827] hover:text-white flex items-center justify-center text-neutral-800 transition-colors"
-            >
-              <ChevronRight size={16} />
-            </button>
-
-            {/* Auto-play toggle button with Sharp Corners */}
-            <button
-              type="button"
-              onClick={() => setIsPlayingAuto(!isPlayingAuto)}
-              title={isPlayingAuto ? "Pause auto-scroll" : "Resume auto-scroll"}
-              aria-label={isPlayingAuto ? "Pause auto-scroll" : "Resume auto-scroll"}
-              className="p-1.5 rounded-none border border-transparent hover:border-black/10 hover:bg-black/5 text-neutral-500 hover:text-neutral-900 transition-colors ml-1"
-            >
-              {isPlayingAuto ? <Pause size={13} /> : <Play size={13} />}
-            </button>
-          </div>
-        </div>
+            <div className="w-[92%] mx-auto h-[2px] bg-[#151412]/10 mt-2 overflow-hidden" aria-hidden="true">
+              <div
+                ref={progressBarRef}
+                style={{ transform: "scaleX(0)" }}
+                className="w-full h-full bg-[#2554E8] origin-left will-change-transform"
+              />
+            </div>
+          </nav>
+        )}
       </div>
 
-      {/* =========================================================================
-          EXPANDED CONTENT MODAL (Triggered on clicking card)
-          - Sharp brutalist container with 100% sharp corners
-          - Shows comprehensive strategic deliverables, performance metrics, and inquiry CTA
-      ========================================================================== */}
+      {/* ================= EXPANDED MODULE DELIVERABLES MODAL ================= */}
       <AnimatePresence>
         {expandedIndex !== null && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-            {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -942,28 +910,26 @@ export default function MonthlyGrowthSupport() {
               className="fixed inset-0 bg-black/60 backdrop-blur-sm cursor-pointer"
             />
 
-            {/* Modal Dialog Container with Sharp Corners */}
             <motion.div
+              data-lenis-prevent="true"
               initial={{ opacity: 0, scale: 0.96, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 15 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
               className="relative w-full max-w-3xl bg-white rounded-none border border-black/20 shadow-2xl p-6 sm:p-10 z-10 my-8 max-h-[88vh] overflow-y-auto"
             >
-              {/* Close Button with Sharp Corners */}
               <button
                 type="button"
                 onClick={() => setExpandedIndex(null)}
-                className="absolute top-6 right-6 p-2 rounded-none bg-neutral-100 hover:bg-[#111827] hover:text-white text-neutral-800 transition-colors border border-black/10"
+                className="absolute top-6 right-6 p-2 bg-neutral-100 hover:bg-[#151412] hover:text-white text-neutral-800 transition-colors border border-black/10 cursor-pointer"
                 aria-label="Close modal"
               >
                 <X size={18} />
               </button>
 
-              {/* Modal Header */}
               <div className="pr-10">
                 <div className="flex items-center gap-3 mb-3">
-                  <span className="px-3 py-1 bg-[#2554E8] text-white font-mono text-xs font-bold uppercase tracking-widest rounded-none">
+                  <span className="px-3 py-1 bg-[#2554E8] text-white font-mono text-xs font-bold uppercase tracking-widest">
                     MODULE {modules[expandedIndex].num}
                   </span>
                   <span className="font-mono text-xs text-[#2554E8] font-bold uppercase tracking-widest">
@@ -971,60 +937,58 @@ export default function MonthlyGrowthSupport() {
                   </span>
                 </div>
 
-                <h3 className="font-sans text-3xl sm:text-4xl font-black text-[#111827] uppercase tracking-tight">
+                <h3 className="font-sans text-3xl sm:text-4xl font-black text-[#151412] uppercase tracking-tight">
                   {modules[expandedIndex].fullTitle}
                 </h3>
-                <p className="font-sans text-base sm:text-lg text-[#475569] mt-3 leading-relaxed">
+                <p className="font-sans text-base sm:text-lg text-[#282D3B] mt-3 leading-relaxed">
                   {modules[expandedIndex].fullDesc}
                 </p>
               </div>
 
-              {/* Metrics Highlights Bar with Sharp Corners */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 my-6 p-4 bg-[#F8FAFC] border border-neutral-200 rounded-none">
-                <div className="p-3 bg-white rounded-none border border-neutral-200">
-                  <span className="font-mono text-xl sm:text-2xl font-black text-[#2554E8] block">
-                    {modules[expandedIndex].metric}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 my-6 p-4 bg-[#EFECE6]/50 border border-black/10">
+                <div className="p-3 bg-white border border-black/10">
+                  <span className="font-mono text-xl sm:text-2xl font-black text-[#2554E8] block uppercase">
+                    {modules[expandedIndex].cadence}
                   </span>
-                  <span className="font-mono text-[11px] text-neutral-500 uppercase tracking-wider font-bold">
-                    {modules[expandedIndex].metricLabel}
+                  <span className="font-mono text-[11px] text-[#282D3B]/75 uppercase tracking-wider font-bold">
+                    {modules[expandedIndex].cadenceLabel}
                   </span>
                 </div>
-                <div className="p-3 bg-white rounded-none border border-neutral-200">
-                  <span className="font-mono text-xl sm:text-2xl font-black text-[#111827] block">
+                <div className="p-3 bg-white border border-black/10">
+                  <span className="font-mono text-xl sm:text-2xl font-black text-[#151412] block">
                     {modules[expandedIndex].turnaround}
                   </span>
-                  <span className="font-mono text-[11px] text-neutral-500 uppercase tracking-wider font-bold">
+                  <span className="font-mono text-[11px] text-[#282D3B]/75 uppercase tracking-wider font-bold">
                     Turnaround Frequency
                   </span>
                 </div>
-                <div className="p-3 bg-white rounded-none border border-neutral-200">
-                  <span className="font-mono text-xl sm:text-2xl font-black text-[#111827] block">
+                <div className="p-3 bg-white border border-black/10">
+                  <span className="font-mono text-xl sm:text-2xl font-black text-[#151412] block">
                     Zero Lock-In
                   </span>
-                  <span className="font-mono text-[11px] text-neutral-500 uppercase tracking-wider font-bold">
+                  <span className="font-mono text-[11px] text-[#282D3B]/75 uppercase tracking-wider font-bold">
                     Flexible Monthly Retainer
                   </span>
                 </div>
               </div>
 
-              {/* Detailed Deliverables Checklist with Sharp Corners */}
               <div className="mt-8">
-                <h4 className="font-mono text-xs font-bold uppercase tracking-widest text-neutral-500 mb-4">
+                <h4 className="font-mono text-xs font-bold uppercase tracking-widest text-[#282D3B]/70 mb-4">
                   [ MONTHLY DELIVERABLES & SCOPE OF WORK ]
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {modules[expandedIndex].deliverables.map((del, dIdx) => (
                     <div
                       key={dIdx}
-                      className="p-4 bg-white border border-neutral-200 rounded-none hover:border-[#2554E8] transition-colors"
+                      className="p-4 bg-white border border-black/10 hover:border-[#2554E8] transition-colors"
                     >
                       <div className="flex items-center gap-2 mb-1.5">
                         <CheckCircle2 size={16} className="text-[#2554E8] shrink-0" />
-                        <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#111827]">
+                        <span className="font-mono text-xs font-bold uppercase tracking-wider text-[#151412]">
                           {del.title}
                         </span>
                       </div>
-                      <p className="font-sans text-xs text-neutral-600 leading-relaxed pl-6">
+                      <p className="font-sans text-xs text-[#282D3B]/80 leading-relaxed pl-6">
                         {del.desc}
                       </p>
                     </div>
@@ -1032,9 +996,8 @@ export default function MonthlyGrowthSupport() {
                 </div>
               </div>
 
-              {/* Action Buttons with Sharp Corners */}
-              <div className="mt-8 pt-6 border-t border-neutral-200 flex flex-col sm:flex-row items-center justify-between gap-4">
-                <div className="flex items-center gap-2 text-xs font-mono text-neutral-500">
+              <div className="mt-8 pt-6 border-t border-black/10 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="flex items-center gap-2 text-xs font-mono text-[#282D3B]/75">
                   <Clock size={14} className="text-[#2554E8]" />
                   <span>Onboarding takes under 48 hours</span>
                 </div>
@@ -1043,13 +1006,13 @@ export default function MonthlyGrowthSupport() {
                   <button
                     type="button"
                     onClick={() => setExpandedIndex(null)}
-                    className="flex-1 sm:flex-initial px-5 py-3 border border-neutral-300 hover:bg-neutral-100 font-mono text-xs uppercase tracking-widest font-bold text-neutral-800 transition-colors rounded-none"
+                    className="flex-1 sm:flex-initial px-5 py-3 border border-black/20 hover:bg-neutral-100 font-mono text-xs uppercase tracking-widest font-bold text-[#151412] transition-colors cursor-pointer"
                   >
                     Close
                   </button>
                   <Link
                     href={`/contact?module=${modules[expandedIndex].id}`}
-                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#2554E8] hover:bg-[#1a42be] text-white font-mono text-xs uppercase tracking-widest font-bold transition-transform hover:scale-105 rounded-none"
+                    className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#2554E8] hover:bg-[#151412] text-white font-mono text-xs uppercase tracking-widest font-bold transition-colors"
                   >
                     <span>Inquire for Module {modules[expandedIndex].num}</span>
                     <ArrowUpRight size={15} />
@@ -1060,37 +1023,6 @@ export default function MonthlyGrowthSupport() {
           </div>
         )}
       </AnimatePresence>
-
-      {/* =========================================================================
-          BOTTOM RETAINER CALLOUT (Sharp Corners)
-      ========================================================================== */}
-      <div className="relative z-10 max-w-[1400px] mx-auto px-6 lg:px-12 mt-20 sm:mt-28">
-        <div className="p-8 sm:p-12 lg:p-14 bg-[#111827] text-white border border-black/10 relative overflow-hidden flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 rounded-none">
-          <div className="absolute right-0 top-0 w-96 h-96 bg-[#2554E8]/15 rounded-none blur-3xl pointer-events-none" />
-
-          <div className="relative z-10 max-w-2xl space-y-3">
-            <span className="font-mono text-xs text-[#2554E8] font-bold uppercase tracking-widest block">
-              FLEXIBLE MONTHLY RETAINERS
-            </span>
-            <h3 className="font-sans font-black text-3xl sm:text-5xl text-white uppercase tracking-tight leading-tight">
-              READY TO SCALE YOUR BRAND ON A MONTHLY ENGINE?
-            </h3>
-            <p className="font-sans text-base text-neutral-300 leading-relaxed">
-              No long-term lock-ins. Custom content frequency, dedicated strategy leads, and continuous digital evolution tailored to your business goals.
-            </p>
-          </div>
-
-          <div className="relative z-10 shrink-0">
-            <Link
-              href="/contact"
-              className="inline-flex items-center gap-2 px-8 py-4 bg-[#2554E8] hover:bg-[#1d42c0] text-white font-mono text-xs uppercase tracking-widest font-bold transition-transform hover:scale-105 rounded-none"
-            >
-              <span>BUILD YOUR MONTHLY PLAN</span>
-              <ArrowUpRight size={16} />
-            </Link>
-          </div>
-        </div>
-      </div>
     </section>
   );
 }

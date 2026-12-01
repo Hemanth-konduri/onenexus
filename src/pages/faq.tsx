@@ -20,7 +20,7 @@ export default function FAQPage() {
 
       <CustomCursor />
 
-      <main className="min-h-screen bg-[#EFECE6] text-[#111827] antialiased selection:bg-[#2554E8] selection:text-white pt-20">
+      <main className="min-h-screen bg-[#EFECE6] text-[#151412] antialiased selection:bg-[#2554E8] selection:text-white pt-20">
         <Navbar />
         <FAQ />
         <CTASection />

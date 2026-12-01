@@ -2,7 +2,7 @@ import Head from "next/head";
 import Hero from "@/components/Hero";
 import WhoWeHelp from "@/components/WhoWeHelp";
 import Services from "@/components/Services";
-import HowWeWork from "@/components/HowWeWork";
+import ProcessCorridor from "@/components/ProcessCorridor";
 import WhyOneNexus from "@/components/WhyOneNexus";
 import MonthlyGrowthSupport from "@/components/MonthlyGrowthSupport";
 import CTASection from "@/components/CTASection";
@@ -37,7 +37,7 @@ export default function Home() {
         <Services />
 
         {/* Section 04: How We Work */}
-        <HowWeWork />
+        <ProcessCorridor />
 
         {/* Section 05: Why OneNexus */}
         <WhyOneNexus />

@@ -1,150 +1,220 @@
-import { useEffect, useRef } from "react";
+"use client";
+
+import { useEffect, useLayoutEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/dist/ScrollTrigger";
-import {
-  Building2,
-  Lightbulb,
-  Sparkles,
-  MapPin,
-  ArrowUpRight,
-  Check,
-  Plus,
-} from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/router";
-import { useInquiry } from "@/context/InquiryContext";
+import SmallBusinessPixelArt from "@/components/pixel/SmallBusinessPixelArt";
+import WomenEmpowermentPixelArt from "@/components/pixel/WomenEmpowermentPixelArt";
+import AspiringEntrepreneurPixelArt from "@/components/pixel/AspiringEntrepreneurPixelArt";
 
-interface AudiencePoint {
-  id: string;
-  num: string;
-  tag: string;
-  title: string;
-  subtitle: string;
-  desc: string;
-  icon: React.ComponentType<{ size?: number; className?: string }>;
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+interface AudienceRow {
+  index: string;
+  audience: string;
+  headline: string;
+  body: string;
+  tags: string[];
+  artSide: "left" | "right";
+  Art: React.ComponentType;
 }
 
-const audiencePoints: AudiencePoint[] = [
+const AUDIENCE_ROWS: AudienceRow[] = [
   {
-    id: "small-businesses",
-    num: "01",
-    tag: "SCALABLE PRESENCE",
-    title: "Small Businesses",
-    subtitle: "Established & Growing Local Entities",
-    desc: "Empowering traditional & growing businesses to transition online, dominate local search, and automate digital inquiries.",
-    icon: Building2,
+    index: "01",
+    audience: "Small businesses",
+    headline: "Be found. Be chosen. Keep growing.",
+    body: "From a first logo to a website that works, we help local businesses show up online and bring customers through the door.",
+    tags: ["Branding", "Website design", "Social media"],
+    artSide: "right",
+    Art: SmallBusinessPixelArt,
   },
   {
-    id: "aspiring-entrepreneurs",
-    num: "02",
-    tag: "CONCEPT TO LAUNCH",
-    title: "Aspiring Entrepreneurs",
-    subtitle: "Visionaries & Idea-Stage Founders",
-    desc: "Transforming raw concepts into launch-ready digital products, distinct brand identities, and rapid go-to-market execution.",
-    icon: Lightbulb,
+    index: "02",
+    audience: "Women empowerment",
+    headline: "Built by women. Backed by strategy.",
+    body: "We help women founders turn skill and ambition into a business with a clear identity and a confident online presence.",
+    tags: ["Digital business setup", "Branding", "Social media"],
+    artSide: "left",
+    Art: WomenEmpowermentPixelArt,
   },
   {
-    id: "women-entrepreneurs",
-    num: "03",
-    tag: "EMPOWERED GROWTH",
-    title: "Women Entrepreneurs",
-    subtitle: "Founders, Creators & Leaders",
-    desc: "Dedicated digital growth partnership, strategic branding, social expansion, and hands-on guidance to help women-led ventures thrive.",
-    icon: Sparkles,
+    index: "03",
+    audience: "Aspiring entrepreneurs",
+    headline: "From idea to launch.",
+    body: "Have an idea but no plan yet? We help you set up the brand, website and digital foundations to start with confidence.",
+    tags: ["Digital business setup", "Website design", "AI services"],
+    artSide: "right",
+    Art: AspiringEntrepreneurPixelArt,
   },
 ];
 
-const indianCities = [
-  "BENGALURU",
-  "MUMBAI",
-  "DELHI NCR",
-  "HYDERABAD",
-  "CHENNAI",
-  "PUNE",
-  "AHMEDABAD",
-  "KOLKATA",
-  "JAIPUR",
-  "KOCHI",
-  "CHANDIGARH",
-  "INDORE",
-  "LUCKNOW",
-  "COIMBATORE",
-  "BHUBANESWAR",
-  "SURAT",
-  "NAGPUR",
-  "VADODARA",
-  "VISAKHAPATNAM",
-  "PATNA",
-  "ALL 28 STATES & UNION TERRITORIES",
-];
+const HEADING_WORDS = ["Built", "for", "every", "stage", "of", "growth."];
 
 export default function WhoWeHelp() {
   const sectionRef = useRef<HTMLElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const router = useRouter();
-  const { addService, toggleService, isServiceSelected } = useInquiry();
 
-  // Automatic video playback strictly when in view, paused when out of view
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    // Ensure video is muted for policy compliance & seamless autoplay
-    video.muted = true;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const playPromise = video.play();
-            if (playPromise !== undefined) {
-              playPromise.catch(() => {
-                // Autoplay policy handled silently
-              });
-            }
-          } else {
-            video.pause();
-          }
-        });
-      },
-      {
-        threshold: 0.25, // Only plays when at least 25% of the video is inside viewport
-      }
-    );
-
-    observer.observe(video);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  // Entrance animations for small cards
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
-      const cards = sectionRef.current?.querySelectorAll(".small-audience-card");
-      if (cards && cards.length > 0) {
-        gsap.fromTo(
-          cards,
-          { opacity: 0, y: 20 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.7,
-            stagger: 0.12,
-            ease: "power2.out",
-            scrollTrigger: {
-              trigger: sectionRef.current?.querySelector(".small-cards-grid"),
-              start: "top 85%",
-            },
-          }
-        );
-      }
-    }, sectionRef);
+    const mm = gsap.matchMedia();
 
-    return () => ctx.revert();
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const ctx = gsap.context(() => {
+        const section = sectionRef.current;
+        if (!section) return;
+
+        // 1. Section heading: split into words, fade + rise (y: 40 -> 0)
+        const headingWords = section.querySelectorAll(".who-heading-word");
+        if (headingWords.length > 0) {
+          gsap.fromTo(
+            headingWords,
+            { opacity: 0, y: 40 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.75,
+              stagger: 0.08,
+              ease: "power3.out",
+              scrollTrigger: {
+                trigger: "#who-we-help-heading",
+                start: "top 80%",
+                once: true,
+              },
+            }
+          );
+        }
+
+        // 2. Divider lines: scaleX 0 -> 1 from left origin on scroll
+        const dividers = section.querySelectorAll(".who-divider");
+        dividers.forEach((divider) => {
+          gsap.fromTo(
+            divider,
+            { scaleX: 0 },
+            {
+              scaleX: 1,
+              duration: 0.85,
+              ease: "power3.out",
+              transformOrigin: "left center",
+              scrollTrigger: {
+                trigger: divider,
+                start: "top 85%",
+                once: true,
+              },
+            }
+          );
+        });
+
+        // 3. Per-row reveal timeline + subtle scrub parallax
+        const rows = section.querySelectorAll<HTMLElement>(".who-row");
+        rows.forEach((row) => {
+          const artSide = row.dataset.artSide;
+          const artParallax = row.querySelector(".who-art-parallax");
+          const artReveal = row.querySelector(".who-art-reveal");
+          const contentParallax = row.querySelector(".who-content-parallax");
+          const contentItems = row.querySelectorAll(".who-content-item");
+          const tags = row.querySelectorAll(".who-tag");
+
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: row,
+              start: "top 70%",
+              once: true,
+            },
+          });
+
+          if (artReveal) {
+            const slideX = artSide === "right" ? 80 : -80;
+            tl.fromTo(
+              artReveal,
+              {
+                x: slideX,
+                opacity: 0,
+                clipPath: "inset(0 0 100% 0)",
+              },
+              {
+                x: 0,
+                opacity: 1,
+                clipPath: "inset(0 0 0% 0)",
+                duration: 1,
+                ease: "power3.out",
+              },
+              0
+            );
+          }
+
+          if (contentItems.length > 0) {
+            tl.fromTo(
+              contentItems,
+              { opacity: 0, y: 28 },
+              {
+                opacity: 1,
+                y: 0,
+                duration: 0.7,
+                stagger: 0.12,
+                ease: "power3.out",
+              },
+              0.2
+            );
+          }
+
+          if (tags.length > 0) {
+            tl.fromTo(
+              tags,
+              { opacity: 0, scale: 0.9 },
+              {
+                opacity: 1,
+                scale: 1,
+                duration: 0.45,
+                stagger: 0.05,
+                ease: "power3.out",
+              },
+              0.56
+            );
+          }
+
+          // Subtle scroll parallax: art -24 -> +24, content -10 -> +10
+          if (artParallax) {
+            gsap.fromTo(
+              artParallax,
+              { y: -24 },
+              {
+                y: 24,
+                ease: "none",
+                scrollTrigger: {
+                  trigger: row,
+                  start: "top bottom",
+                  end: "bottom top",
+                  scrub: true,
+                },
+              }
+            );
+          }
+
+          if (contentParallax) {
+            gsap.fromTo(
+              contentParallax,
+              { y: -10 },
+              {
+                y: 10,
+                ease: "none",
+                scrollTrigger: {
+                  trigger: row,
+                  start: "top bottom",
+                  end: "bottom top",
+                  scrub: true,
+                },
+              }
+            );
+          }
+        });
+      }, sectionRef);
+
+      return () => ctx.revert();
+    });
+
+    return () => mm.revert();
   }, []);
 
   return (
@@ -152,210 +222,119 @@ export default function WhoWeHelp() {
       id="who-we-help"
       ref={sectionRef}
       aria-labelledby="who-we-help-heading"
-      className="relative z-10 w-full bg-[#EFECE6] text-[#111827] overflow-hidden border-t border-black/[0.08] py-20 sm:py-28 px-4 sm:px-8 lg:px-12 selection:bg-[#2554E8] selection:text-white"
+      className="relative z-10 w-full bg-[#EFECE6] text-[#151412] overflow-hidden border-t border-[#151412]/10 py-[clamp(64px,12vh,140px)] px-4 sm:px-8 lg:px-12 selection:bg-[#2554E8] selection:text-white"
     >
-      {/* Architectural Background Vertical Guidelines */}
-      <div
-        className="absolute inset-0 pointer-events-none z-0 flex justify-between max-w-[1400px] mx-auto px-4 sm:px-8 lg:px-12"
-        aria-hidden="true"
-      >
-        {[...Array(7)].map((_, i) => (
-          <div
-            key={i}
-            className="h-full border-r border-black/[0.05] first:border-l first:border-black/[0.05]"
-          />
-        ))}
-      </div>
-
-      <div className="relative z-10 max-w-[1400px] mx-auto">
-        {/* Eyebrow Header Bar */}
-        <div className="flex items-center justify-between pb-5 border-b border-black/[0.08] mb-10 sm:mb-12">
-          <div className="flex items-center gap-3">
-            <span className="w-2.5 h-2.5 bg-[#2554E8] rounded-[1px]" />
-            <span className="font-mono text-xs sm:text-sm tracking-[0.2em] uppercase font-bold text-[#111827]">
-              WHO WE POWER
-            </span>
-          </div>
-          <span className="font-mono text-xs sm:text-sm text-[#2554E8] tracking-widest uppercase font-bold">
-            [ AUDIENCE FOCUS ]
-          </span>
-        </div>
-
-        {/* Section Headline */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 sm:mb-12">
-          <div className="max-w-3xl">
-            <h2
-              id="who-we-help-heading"
-              className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tighter leading-[0.92] text-[#111827] uppercase select-none mb-3"
-            >
-              TAILORED GROWTH FOR <br />
-              <span className="text-[#2554E8]">EVERY AMBITIOUS VISION.</span>
-            </h2>
-
-            <p className="font-sans text-sm sm:text-base text-[#475569] leading-relaxed max-w-2xl">
-              Whether you are launching your first business idea or expanding an established venture, OneNexus delivers bespoke digital strategy, branding, and high-converting web infrastructure.
-            </p>
-          </div>
-
-          <div className="shrink-0">
-            <Link
-              href="/contact"
-              className="inline-flex items-center gap-2 px-6 py-3.5 bg-[#2554E8] hover:bg-[#1d42c0] text-white font-mono text-xs uppercase tracking-widest font-bold shadow-md hover:scale-105 transition-all rounded-none"
-            >
-              <span>START A CONVERSATION</span>
-              <ArrowUpRight size={15} />
-            </Link>
-          </div>
-        </div>
-
-        {/* ================= 1. BIG CINEMATIC VIDEO CARD (NO CONTROLS, AUTOPLAYS IN VIEW) ================= */}
-        <div className="relative w-full aspect-[16/9] sm:aspect-[21/9] lg:aspect-[2.4/1] bg-[#111827] border border-black/15 shadow-2xl overflow-hidden rounded-none">
-          <video
-            ref={videoRef}
-            muted
-            playsInline
-            loop
-            preload="auto"
-            controls={false}
-            disablePictureInPicture
-            className="w-full h-full object-cover pointer-events-none select-none"
+      <div className="max-w-[1400px] mx-auto">
+        {/* Section Heading + One-line Intro */}
+        <header className="mb-12 md:mb-16">
+          <p className="font-mono text-xs tracking-[0.2em] uppercase font-bold text-[#2554E8] mb-4">
+            WHO WE POWER
+          </p>
+          <h2
+            id="who-we-help-heading"
+            className="font-sans text-4xl sm:text-5xl lg:text-6xl font-black tracking-tighter leading-[0.95] text-[#151412] max-w-3xl"
           >
-            <source src="/onenexus_hero_video.mp4" type="video/mp4" />
-            <source src="/Animating_futuristic_image.mp4" type="video/mp4" />
-          </video>
+            {HEADING_WORDS.map((word, idx) => (
+              <span key={idx}>
+                <span className="who-heading-word inline-block will-change-[transform,opacity]">
+                  {word}
+                </span>
+                {idx < HEADING_WORDS.length - 1 ? " " : ""}
+              </span>
+            ))}
+          </h2>
+          <p className="font-sans text-base sm:text-lg text-[#282D3B] leading-relaxed max-w-2xl mt-4">
+            Focused branding, web design, and digital foundations tailored to where you are starting from.
+          </p>
+        </header>
 
-          {/* Cinematic Vignette Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20 pointer-events-none" />
-
-          {/* Floating Live Tag Overlay */}
-          <div className="absolute top-4 left-4 sm:top-6 sm:left-6 flex items-center gap-2.5 px-3.5 py-1.5 bg-[#111827]/85 backdrop-blur-md border border-white/10 text-white font-mono text-[10px] sm:text-xs font-bold uppercase tracking-widest pointer-events-none shadow-lg">
-            <span className="w-2 h-2 rounded-full bg-[#2554E8] animate-ping" />
-            <span>ONENEXUS DIGITAL ENGINE</span>
-            <span className="text-white/30 hidden sm:inline">//</span>
-            <span className="text-[#38BDF8] hidden sm:inline">AUTONOMOUS GROWTH</span>
-          </div>
-        </div>
-
-        {/* ================= 2. THOSE THREE POINTS AS VERY SMALL CARDS ================= */}
-        <div className="small-cards-grid grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6 mt-6 sm:mt-8">
-          {audiencePoints.map((point) => {
-            const Icon = point.icon;
-            const isSelected = isServiceSelected(point.title);
+        {/* Three Alternating Full-Width Audience Rows */}
+        <div>
+          {AUDIENCE_ROWS.map((row) => {
+            const ArtComponent = row.Art;
+            const isArtRight = row.artSide === "right";
 
             return (
-              <div
-                key={point.id}
-                className="small-audience-card group bg-white border border-black/10 p-5 sm:p-6 shadow-sm hover:shadow-md hover:border-[#2554E8]/60 transition-all rounded-none flex flex-col justify-between"
-              >
-                <div className="space-y-3">
-                  {/* Top Bar: Number, Tag, & Icon */}
-                  <div className="flex items-center justify-between pb-3 border-b border-black/[0.08]">
-                    <div className="flex items-center gap-2.5">
-                      <span className="font-mono text-sm font-black text-[#2554E8]">
-                        {point.num}
-                      </span>
-                      <span className="px-2 py-0.5 bg-black/5 font-mono text-[9px] font-bold text-[#2554E8] uppercase tracking-wider rounded-[1px]">
-                        {point.tag}
-                      </span>
-                    </div>
+              <div key={row.index}>
+                {/* Thin animated divider */}
+                <div
+                  aria-hidden="true"
+                  className="who-divider h-px w-full bg-[#151412]/15 will-change-transform"
+                />
 
-                    <div className="w-8 h-8 bg-[#111827] text-white flex items-center justify-center rounded-[1px] group-hover:bg-[#2554E8] transition-colors shrink-0">
-                      <Icon size={15} />
+                <article
+                  data-art-side={row.artSide}
+                  className="who-row grid grid-cols-1 md:grid-cols-2 items-center gap-8 md:gap-12 lg:gap-16 xl:gap-20 py-[clamp(64px,12vh,140px)]"
+                >
+                  {/* Pixel Art Column: always first on mobile (<768px), alternates on desktop */}
+                  <div
+                    className={`order-1 ${
+                      isArtRight ? "md:order-2" : "md:order-1"
+                    } w-full`}
+                  >
+                    <div className="who-art-parallax w-full will-change-transform">
+                      <div className="who-art-reveal w-full aspect-video overflow-hidden will-change-[transform,opacity,clip-path]">
+                        <ArtComponent />
+                      </div>
                     </div>
                   </div>
 
-                  {/* Title & One-line Description */}
-                  <div>
-                    <h3 className="font-sans font-black text-lg sm:text-xl text-[#111827] uppercase tracking-tight group-hover:text-[#2554E8] transition-colors">
-                      {point.title}
-                    </h3>
-                    <p className="font-sans text-xs text-[#475569] leading-relaxed mt-1.5">
-                      {point.desc}
-                    </p>
+                  {/* Content Column: second on mobile (<768px), alternates on desktop */}
+                  <div
+                    className={`order-2 ${
+                      isArtRight ? "md:order-1" : "md:order-2"
+                    } w-full`}
+                  >
+                    <div className="who-content-parallax space-y-5 will-change-transform">
+                      <div className="who-content-item flex items-center gap-3 font-mono text-xs tracking-[0.18em] uppercase will-change-[transform,opacity]">
+                        <span
+                          aria-hidden="true"
+                          className="font-bold text-[#2554E8]"
+                        >
+                          {row.index}
+                        </span>
+                        <span aria-hidden="true" className="text-[#151412]/30">
+                          /
+                        </span>
+                        <span className="font-semibold text-[#282D3B]">
+                          {row.audience}
+                        </span>
+                      </div>
+
+                      <h3 className="who-content-item font-sans text-3xl sm:text-4xl lg:text-[44px] font-black tracking-tight leading-[1.05] text-[#151412] will-change-[transform,opacity]">
+                        {row.headline}
+                      </h3>
+
+                      <p className="who-content-item font-sans text-base sm:text-lg text-[#282D3B] leading-relaxed max-w-xl will-change-[transform,opacity]">
+                        {row.body}
+                      </p>
+
+                      <ul
+                        aria-label={`${row.audience} capabilities`}
+                        className="who-content-item flex flex-wrap gap-2.5 pt-2 will-change-[transform,opacity]"
+                      >
+                        {row.tags.map((tag) => (
+                          <li
+                            key={tag}
+                            className="who-tag font-mono text-xs tracking-wide text-[#151412] bg-[#151412]/[0.06] px-3 py-1.5 will-change-[transform,opacity]"
+                          >
+                            {tag}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   </div>
-                </div>
-
-                {/* Bottom Actions */}
-                <div className="pt-4 mt-4 border-t border-black/[0.08] flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => toggleService(point.title)}
-                    className={`flex-1 py-2 px-2.5 font-mono text-[10px] font-bold uppercase tracking-wider rounded-none border transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                      isSelected
-                        ? "bg-[#2554E8] text-white border-[#2554E8]"
-                        : "bg-white hover:bg-[#111827] hover:text-white text-[#111827] border-black/15"
-                    }`}
-                  >
-                    {isSelected ? (
-                      <>
-                        <Check size={12} strokeWidth={3} />
-                        <span>ADDED</span>
-                      </>
-                    ) : (
-                      <>
-                        <Plus size={12} strokeWidth={3} />
-                        <span>SELECT</span>
-                      </>
-                    )}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      addService(point.title);
-                      router.push(`/contact?audience=${encodeURIComponent(point.title)}`);
-                    }}
-                    className="p-2 bg-[#F4F0EA] hover:bg-[#2554E8] hover:text-white text-[#111827] border border-black/10 transition-colors rounded-none shrink-0 cursor-pointer"
-                    aria-label={`Inquire about ${point.title}`}
-                  >
-                    <ArrowUpRight size={14} />
-                  </button>
-                </div>
+                </article>
               </div>
             );
           })}
+
+          {/* Closing thin divider */}
+          <div
+            aria-hidden="true"
+            className="who-divider h-px w-full bg-[#151412]/15 will-change-transform"
+          />
         </div>
-
-        {/* ================= 3. ANIMATED INFINITY SCROLLING CITY NAMES ================= */}
-        <div className="mt-8 sm:mt-10 pt-6 border-t border-black/[0.08]">
-          <div className="flex items-center gap-2 font-mono text-[10px] sm:text-xs uppercase text-neutral-500 font-bold tracking-widest mb-3">
-            <MapPin size={13} className="text-[#2554E8]" />
-            <span>ACTIVE PARTNERSHIP CORRIDORS ACROSS ALL 28 STATES &amp; UNION TERRITORIES:</span>
-          </div>
-
-          {/* Marquee Ticker Strip with Fade Edges */}
-          <div className="relative w-full overflow-hidden border-y border-black/10 bg-white py-3.5 shadow-sm">
-            {/* Left & Right Gradient Fade Masks */}
-            <div className="pointer-events-none absolute left-0 top-0 bottom-0 w-16 sm:w-24 bg-gradient-to-r from-white to-transparent z-10" />
-            <div className="pointer-events-none absolute right-0 top-0 bottom-0 w-16 sm:w-24 bg-gradient-to-l from-white to-transparent z-10" />
-
-            {/* Seamless Infinite Marquee Track (Repeated Twice) */}
-            <div className="animate-marquee items-center gap-6 select-none">
-              {/* Loop Copy 1 */}
-              {indianCities.map((city, cIdx) => (
-                <span
-                  key={`city-1-${cIdx}`}
-                  className="inline-flex items-center gap-6 font-mono text-xs font-bold text-[#111827] uppercase tracking-wider shrink-0 hover:text-[#2554E8] transition-colors"
-                >
-                  <span>{city}</span>
-                  <span className="text-[#2554E8] font-black text-sm select-none">•</span>
-                </span>
-              ))}
-
-              {/* Loop Copy 2 for seamless wrap-around */}
-              {indianCities.map((city, cIdx) => (
-                <span
-                  key={`city-2-${cIdx}`}
-                  className="inline-flex items-center gap-6 font-mono text-xs font-bold text-[#111827] uppercase tracking-wider shrink-0 hover:text-[#2554E8] transition-colors"
-                >
-                  <span>{city}</span>
-                  <span className="text-[#2554E8] font-black text-sm select-none">•</span>
-                </span>
-              ))}
-            </div>
-          </div>
-        </div>
-
       </div>
     </section>
   );

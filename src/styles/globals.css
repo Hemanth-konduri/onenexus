@@ -117,17 +117,20 @@ html.lenis, html.lenis body {
   pointer-events: none;
 }
 
-/* Custom Innovative Cursor Styling */
+/* Custom Pixel Architectural Cursor Styling */
 body.custom-cursor-active,
 body.custom-cursor-active a,
 body.custom-cursor-active button,
-body.custom-cursor-active [role="button"] {
+body.custom-cursor-active [role="button"],
+body.custom-cursor-active .cursor-pointer {
   cursor: none !important;
 }
 
-/* Retain standard native cursors inside inputs, textareas, and the interactive Chatbot window */
+/* Retain standard native cursors inside inputs, textareas, selects, and the interactive Chatbot window */
 body.custom-cursor-active input,
 body.custom-cursor-active textarea,
+body.custom-cursor-active select,
+body.custom-cursor-active [contenteditable="true"],
 body.custom-cursor-active #nexus-chatbot-window,
 body.custom-cursor-active #nexus-chatbot-window * {
   cursor: auto !important;
@@ -200,13 +203,42 @@ body.custom-cursor-active #nexus-chatbot-window [role="button"] {
   }
 }
 
-.animate-marquee {
-  display: flex;
-  width: max-content;
-  animation: marquee 30s linear infinite;
-  will-change: transform;
+/* Vector Connector Dash Flow & Orbital Rings */
+@keyframes dashMove {
+  to {
+    stroke-dashoffset: -260;
+  }
 }
 
-.animate-marquee:hover {
-  animation-play-state: paused;
+.animate-dash-flow {
+  stroke-dasharray: 8 8;
+  animation: dashMove 9s linear infinite;
+}
+
+@keyframes slowSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-slow-spin {
+  animation: slowSpin 32s linear infinite;
+}
+
+@keyframes ripplePulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.7;
+  }
+}
+
+.animate-ripple-pulse {
+  animation: ripplePulse 4.5s ease-in-out infinite;
 }
